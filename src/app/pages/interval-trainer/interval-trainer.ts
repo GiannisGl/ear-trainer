@@ -1,11 +1,9 @@
 import { Component, signal, computed, inject, ViewChild, ElementRef, AfterViewInit, OnDestroy, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Audio } from '../../services/audio';
-
-interface Interval {
-  name: string;
-  semitones: number;
-}
+import { Interval, STANDARD_INTERVALS, calculateFrequency } from '../../services/music-utils';
+import { PitchVisualization } from '../../services/pitch-visualization';
+import { SpectrumVisualization } from '../../services/spectrum-visualization';
 
 @Component({
   selector: 'app-interval-trainer',
@@ -15,21 +13,13 @@ interface Interval {
 })
 export class IntervalTrainer implements AfterViewInit, OnDestroy {
   private audioService = inject(Audio);
+  private pitchVisualization = inject(PitchVisualization);
+  private spectrumVisualization = inject(SpectrumVisualization);
   @ViewChild('spectrumCanvas', { static: false }) spectrumCanvasRef!: ElementRef<HTMLCanvasElement>;
   
-  private animationFrameId: number | null = null;
-  private analyser: AnalyserNode | null = null;
-  private resizeHandler: (() => void) | null = null;
+  private spectrumCleanup: (() => void) | null = null;
 
-  readonly intervals: Interval[] = [
-    { name: 'Major 2nd', semitones: 2 },
-    { name: 'Major 3rd', semitones: 4 },
-    { name: 'Perfect 4th', semitones: 5 },
-    { name: 'Perfect 5th', semitones: 7 },
-    { name: 'Major 6th', semitones: 9 },
-    { name: 'Major 7th', semitones: 11 },
-    { name: 'Octave', semitones: 12 },
-  ];
+  readonly intervals: Interval[] = STANDARD_INTERVALS;
 
   readonly isPlaying = signal(false);
   readonly activeNote = signal<1 | 2 | 'both' | null>(null);
@@ -65,12 +55,12 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
   // Calculate the actual frequency range that could be played
   private getFrequencyRange(): { min: number; max: number } {
     // Minimum: lowest base (-4 semitones) with descending interval (-12 semitones)
-    const minBase = this.baseFrequency * Math.pow(2, -this.randomRange / 12);
-    const minFreq = minBase * Math.pow(2, -this.maxSemitones / 12);
+    const minBase = calculateFrequency(this.baseFrequency, -this.randomRange);
+    const minFreq = calculateFrequency(minBase, -this.maxSemitones);
     
     // Maximum: highest base (+4 semitones) with ascending interval (+12 semitones)
-    const maxBase = this.baseFrequency * Math.pow(2, this.randomRange / 12);
-    const maxFreq = maxBase * Math.pow(2, this.maxSemitones / 12);
+    const maxBase = calculateFrequency(this.baseFrequency, this.randomRange);
+    const maxFreq = calculateFrequency(maxBase, this.maxSemitones);
     
     return { min: minFreq, max: maxFreq };
   }
@@ -95,169 +85,40 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
         }, 100);
       } else {
         // Stop animation when hidden
-        if (this.animationFrameId !== null) {
-          cancelAnimationFrame(this.animationFrameId);
-          this.animationFrameId = null;
+        if (this.spectrumCleanup) {
+          this.spectrumCleanup();
+          this.spectrumCleanup = null;
         }
-        this.analyser = null; // Reset analyser so it reinitializes when shown again
       }
     });
   }
 
   ngOnDestroy(): void {
-    if (this.animationFrameId !== null) {
-      cancelAnimationFrame(this.animationFrameId);
-    }
-    if (this.resizeHandler) {
-      window.removeEventListener('resize', this.resizeHandler);
+    if (this.spectrumCleanup) {
+      this.spectrumCleanup();
+      this.spectrumCleanup = null;
     }
   }
 
   private setupSpectrumVisualization(): void {
-    // Clean up existing animation if any
-    if (this.animationFrameId !== null) {
-      cancelAnimationFrame(this.animationFrameId);
-      this.animationFrameId = null;
+    // Clean up existing visualization if any
+    if (this.spectrumCleanup) {
+      this.spectrumCleanup();
+      this.spectrumCleanup = null;
     }
     
-    if (!this.spectrumCanvasRef) {
+    if (!this.spectrumCanvasRef?.nativeElement) {
       console.warn('Spectrum canvas ref not available');
       return;
     }
 
     const canvas = this.spectrumCanvasRef.nativeElement;
-    if (!canvas) {
-      console.warn('Canvas element not available');
-      return;
-    }
+    const freqRange = this.getFrequencyRange();
     
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      console.warn('Could not get 2d context');
-      return;
-    }
-
-    // Ensure audio context is initialized
-    this.audioService.resume().then(() => {
-      this.analyser = this.audioService.getAnalyser();
-      if (!this.analyser) {
-        console.warn('Analyser not available');
-        return;
-      }
-
-      // Set canvas size to match display size
-      let canvasWidth = 0;
-      let canvasHeight = 0;
-      const visualizationHeightPercent = 0.6; // 60% of canvas height
-      
-      const resizeCanvas = () => {
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) {
-          // Canvas not yet rendered, try again later
-          setTimeout(resizeCanvas, 100);
-          return;
-        }
-        const dpr = window.devicePixelRatio || 1;
-        canvasWidth = rect.width;
-        canvasHeight = rect.height;
-        
-        // Set actual canvas size accounting for device pixel ratio
-        canvas.width = canvasWidth * dpr;
-        canvas.height = canvasHeight * dpr;
-        
-        // Scale context to match device pixel ratio
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.scale(dpr, dpr);
-      };
-
-      resizeCanvas();
-      this.resizeHandler = resizeCanvas;
-      window.addEventListener('resize', this.resizeHandler);
-
-      const bufferLength = this.analyser.frequencyBinCount;
-      const dataArray = new Uint8Array(bufferLength);
-      
-      // Get the audio context sample rate and calculate frequency range
-      const sampleRate = this.audioService.getSampleRate();
-      const frequencyResolution = sampleRate / (this.analyser.fftSize || 2048);
-      
-      // Get the training frequency range
-      const freqRange = this.getFrequencyRange();
-      
-      // Helper function to convert frequency to bin index
-      const frequencyToBin = (freq: number): number => {
-        return Math.floor(freq / frequencyResolution);
-      };
-      
-      // Helper function to convert bin index to frequency
-      const binToFrequency = (bin: number): number => {
-        return bin * frequencyResolution;
-      };
-      
-      // Calculate log range for logarithmic scale
-      const logMin = Math.log2(freqRange.min);
-      const logMax = Math.log2(freqRange.max);
-      const logRange = logMax - logMin;
-
-      const draw = () => {
-        if (!this.analyser || !ctx) return;
-
-        this.animationFrameId = requestAnimationFrame(draw);
-
-        // Update canvas size if needed
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0 && (rect.width !== canvasWidth || rect.height !== canvasHeight)) {
-          resizeCanvas();
-        }
-
-        if (canvasWidth === 0 || canvasHeight === 0) {
-          return; // Canvas not ready yet
-        }
-
-        this.analyser.getByteFrequencyData(dataArray);
-
-        // Clear canvas
-        ctx.fillStyle = '#1a1a1a';
-        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-
-        // Calculate visualization area (60% of height, centered)
-        const vizHeight = canvasHeight * visualizationHeightPercent;
-        const vizTop = (canvasHeight - vizHeight) / 2;
-        const vizBottom = vizTop + vizHeight;
-
-        // Draw frequency bars using logarithmic scale
-        const barCount = 256; // Number of bars to draw
-        const barWidth = canvasWidth / barCount;
-        let x = 0;
-
-        for (let i = 0; i < barCount; i++) {
-          // Map bar position (0 to 1) to logarithmic frequency
-          const logPosition = logMin + (i / barCount) * logRange;
-          const frequency = Math.pow(2, logPosition);
-          
-          // Find the bin index for this frequency
-          const binIndex = Math.min(bufferLength - 1, Math.max(0, frequencyToBin(frequency)));
-          const value = dataArray[binIndex] || 0;
-          
-          // Map value (0-255) to visualization height (60% of canvas)
-          const barHeight = (value / 255) * vizHeight;
-
-          if (barHeight > 1) { // Only draw if bar is at least 1px tall
-            // Create gradient for each bar
-            const barTop = vizBottom - barHeight;
-            const gradient = ctx.createLinearGradient(0, barTop, 0, vizBottom);
-            gradient.addColorStop(0, '#667eea');
-            gradient.addColorStop(1, '#764ba2');
-
-            ctx.fillStyle = gradient;
-            ctx.fillRect(x, barTop, barWidth - 1, barHeight);
-          }
-
-          x += barWidth;
-        }
-      };
-
-      draw();
+    this.spectrumCleanup = this.spectrumVisualization.setup(canvas, {
+      minFrequency: freqRange.min,
+      maxFrequency: freqRange.max,
+      visualizationHeightPercent: 0.6
     });
   }
 
@@ -283,7 +144,7 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
     
     // Randomize base frequency (±4 semitones from A4)
     const randomSemitoneDifference = Math.floor(Math.random() * (this.randomRange * 2 + 1)) - this.randomRange;
-    const randomBaseFreq = this.baseFrequency * Math.pow(2, randomSemitoneDifference / 12);
+    const randomBaseFreq = calculateFrequency(this.baseFrequency, randomSemitoneDifference);
     this.currentBaseFrequency.set(randomBaseFreq);
     
     // Randomly choose ascending or descending interval
@@ -305,7 +166,7 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
     // Calculate frequencies using randomized base frequency
     const baseFreq = this.currentBaseFrequency()!;
     const semitones = descending ? -interval.semitones : interval.semitones;
-    const secondFreq = baseFreq * Math.pow(2, semitones / 12);
+    const secondFreq = calculateFrequency(baseFreq, semitones);
     
     // Store actual playback frequencies
     this.firstNoteFrequency.set(baseFreq);
@@ -401,26 +262,25 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
   }
 
   getPitchPosition(semitones: number | null): number {
-    if (semitones === null) return 50; // Default to middle
-    // Map semitones to percentage: higher semitones = higher bottom % = higher on screen
-    // CSS bottom: higher % = higher position on screen
-    // Normalize to 0-12 semitone range, map to 5-95% range
-    const normalized = semitones / this.maxSemitones;
-    return Math.max(5, Math.min(95, 5 + (normalized * 90))); // Higher semitones = higher bottom % = higher position
+    return this.pitchVisualization.getPosition(semitones, 0, this.maxSemitones);
   }
 
   getIntervalLineHeight(): number {
-    const first = this.firstNoteSemitones();
-    const second = this.secondNoteSemitones();
-    if (first === null || second === null) return 0;
-    return Math.abs(this.getPitchPosition(second) - this.getPitchPosition(first));
+    return this.pitchVisualization.getIntervalLineHeight(
+      this.firstNoteSemitones(),
+      this.secondNoteSemitones(),
+      0,
+      this.maxSemitones
+    );
   }
 
   getIntervalLineBottom(): number {
-    const first = this.firstNoteSemitones();
-    const second = this.secondNoteSemitones();
-    if (first === null || second === null) return 0;
-    return Math.min(this.getPitchPosition(first), this.getPitchPosition(second));
+    return this.pitchVisualization.getIntervalLineBottom(
+      this.firstNoteSemitones(),
+      this.secondNoteSemitones(),
+      0,
+      this.maxSemitones
+    );
   }
 
   selectAnswer(interval: Interval): void {

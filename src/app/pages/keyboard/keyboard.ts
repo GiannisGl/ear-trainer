@@ -1,6 +1,8 @@
 import { Component, signal, inject, HostListener, OnDestroy, AfterViewInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Audio } from '../../services/audio';
+import { PitchVisualization } from '../../services/pitch-visualization';
+import { calculateFrequency } from '../../services/music-utils';
 
 interface Key {
   note: string;
@@ -18,6 +20,7 @@ interface Key {
 })
 export class Keyboard implements AfterViewInit, OnDestroy {
   private audioService = inject(Audio);
+  private pitchVisualization = inject(PitchVisualization);
   private audioContext: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   
@@ -34,24 +37,24 @@ export class Keyboard implements AfterViewInit, OnDestroy {
   // to keys: ` a z s x c f v g b n j m k , l . /
   // Starting from G (7 semitones above C, so -2 from A4 base)
   readonly keys: Key[] = [
-    { note: 'G', frequency: this.baseFrequency * Math.pow(2, -2 / 12), semitones: -2, keyCode: '`', isBlack: false },
-    { note: 'G#', frequency: this.baseFrequency * Math.pow(2, -1 / 12), semitones: -1, keyCode: 'a', isBlack: true },
+    { note: 'G', frequency: calculateFrequency(this.baseFrequency, -2), semitones: -2, keyCode: '`', isBlack: false },
+    { note: 'G#', frequency: calculateFrequency(this.baseFrequency, -1), semitones: -1, keyCode: 'a', isBlack: true },
     { note: 'A', frequency: this.baseFrequency, semitones: 0, keyCode: 'z', isBlack: false },
-    { note: 'A#', frequency: this.baseFrequency * Math.pow(2, 1 / 12), semitones: 1, keyCode: 's', isBlack: true },
-    { note: 'B', frequency: this.baseFrequency * Math.pow(2, 2 / 12), semitones: 2, keyCode: 'x', isBlack: false },
-    { note: 'C', frequency: this.baseFrequency * Math.pow(2, 3 / 12), semitones: 3, keyCode: 'c', isBlack: false },
-    { note: 'C#', frequency: this.baseFrequency * Math.pow(2, 4 / 12), semitones: 4, keyCode: 'f', isBlack: true },
-    { note: 'D', frequency: this.baseFrequency * Math.pow(2, 5 / 12), semitones: 5, keyCode: 'v', isBlack: false },
-    { note: 'D#', frequency: this.baseFrequency * Math.pow(2, 6 / 12), semitones: 6, keyCode: 'g', isBlack: true },
-    { note: 'E', frequency: this.baseFrequency * Math.pow(2, 7 / 12), semitones: 7, keyCode: 'b', isBlack: false },
-    { note: 'F', frequency: this.baseFrequency * Math.pow(2, 8 / 12), semitones: 8, keyCode: 'n', isBlack: false },
-    { note: 'F#', frequency: this.baseFrequency * Math.pow(2, 9 / 12), semitones: 9, keyCode: 'j', isBlack: true },
-    { note: 'G', frequency: this.baseFrequency * Math.pow(2, 10 / 12), semitones: 10, keyCode: 'm', isBlack: false },
-    { note: 'G#', frequency: this.baseFrequency * Math.pow(2, 11 / 12), semitones: 11, keyCode: 'k', isBlack: true },
-    { note: 'A', frequency: this.baseFrequency * Math.pow(2, 12 / 12), semitones: 12, keyCode: ',', isBlack: false },
-    { note: 'A#', frequency: this.baseFrequency * Math.pow(2, 13 / 12), semitones: 13, keyCode: 'l', isBlack: true },
-    { note: 'B', frequency: this.baseFrequency * Math.pow(2, 14 / 12), semitones: 14, keyCode: '.', isBlack: false },
-    { note: 'C', frequency: this.baseFrequency * Math.pow(2, 15 / 12), semitones: 15, keyCode: '/', isBlack: false },
+    { note: 'A#', frequency: calculateFrequency(this.baseFrequency, 1), semitones: 1, keyCode: 's', isBlack: true },
+    { note: 'B', frequency: calculateFrequency(this.baseFrequency, 2), semitones: 2, keyCode: 'x', isBlack: false },
+    { note: 'C', frequency: calculateFrequency(this.baseFrequency, 3), semitones: 3, keyCode: 'c', isBlack: false },
+    { note: 'C#', frequency: calculateFrequency(this.baseFrequency, 4), semitones: 4, keyCode: 'f', isBlack: true },
+    { note: 'D', frequency: calculateFrequency(this.baseFrequency, 5), semitones: 5, keyCode: 'v', isBlack: false },
+    { note: 'D#', frequency: calculateFrequency(this.baseFrequency, 6), semitones: 6, keyCode: 'g', isBlack: true },
+    { note: 'E', frequency: calculateFrequency(this.baseFrequency, 7), semitones: 7, keyCode: 'b', isBlack: false },
+    { note: 'F', frequency: calculateFrequency(this.baseFrequency, 8), semitones: 8, keyCode: 'n', isBlack: false },
+    { note: 'F#', frequency: calculateFrequency(this.baseFrequency, 9), semitones: 9, keyCode: 'j', isBlack: true },
+    { note: 'G', frequency: calculateFrequency(this.baseFrequency, 10), semitones: 10, keyCode: 'm', isBlack: false },
+    { note: 'G#', frequency: calculateFrequency(this.baseFrequency, 11), semitones: 11, keyCode: 'k', isBlack: true },
+    { note: 'A', frequency: calculateFrequency(this.baseFrequency, 12), semitones: 12, keyCode: ',', isBlack: false },
+    { note: 'A#', frequency: calculateFrequency(this.baseFrequency, 13), semitones: 13, keyCode: 'l', isBlack: true },
+    { note: 'B', frequency: calculateFrequency(this.baseFrequency, 14), semitones: 14, keyCode: '.', isBlack: false },
+    { note: 'C', frequency: calculateFrequency(this.baseFrequency, 15), semitones: 15, keyCode: '/', isBlack: false },
   ];
 
   private readonly minSemitones = -2;
@@ -220,10 +223,7 @@ export class Keyboard implements AfterViewInit, OnDestroy {
   }
 
   getPitchPosition(semitones: number | null): number {
-    if (semitones === null) return 50;
-    // Map semitones to percentage: higher semitones = higher bottom % = higher on screen
-    const normalized = (semitones - this.minSemitones) / (this.maxSemitones - this.minSemitones);
-    return Math.max(5, Math.min(95, 5 + (normalized * 90)));
+    return this.pitchVisualization.getPosition(semitones, this.minSemitones, this.maxSemitones);
   }
 
   isKeyActive(key: Key): boolean {
@@ -232,9 +232,9 @@ export class Keyboard implements AfterViewInit, OnDestroy {
   }
 
   getActiveFrequency(): string {
-    const note = this.activeNote();
-    if (!note) return '0.0';
-    const key = this.keys.find(k => k.note === note);
+    const semitones = this.activeSemitones();
+    if (semitones === null) return '0.0';
+    const key = this.keys.find(k => k.semitones === semitones);
     return key ? key.frequency.toFixed(1) : '0.0';
   }
 }

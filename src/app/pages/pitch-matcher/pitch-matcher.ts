@@ -1,6 +1,8 @@
 import { Component, signal, inject, AfterViewInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Audio } from '../../services/audio';
+import { PitchVisualization } from '../../services/pitch-visualization';
+import { calculateFrequency } from '../../services/music-utils';
 
 @Component({
   selector: 'app-pitch-matcher',
@@ -10,6 +12,7 @@ import { Audio } from '../../services/audio';
 })
 export class PitchMatcher implements AfterViewInit, OnDestroy {
   private audioService = inject(Audio);
+  private pitchVisualization = inject(PitchVisualization);
   
   private animationFrameId: number | null = null;
   private microphoneAnalyser: AnalyserNode | null = null;
@@ -154,11 +157,7 @@ export class PitchMatcher implements AfterViewInit, OnDestroy {
   }
 
   getPitchPosition(semitones: number | null): number {
-    if (semitones === null) return 50; // Default to middle
-    // Map semitones to percentage: higher semitones = higher bottom % = higher on screen
-    // Normalize to -12 to +12 semitone range, map to 5-95% range
-    const normalized = (semitones - this.minSemitones) / (this.maxSemitones - this.minSemitones);
-    return Math.max(5, Math.min(95, 5 + (normalized * 90)));
+    return this.pitchVisualization.getPosition(semitones, this.minSemitones, this.maxSemitones);
   }
 
   async playRandomNote(): Promise<void> {
@@ -170,7 +169,7 @@ export class PitchMatcher implements AfterViewInit, OnDestroy {
     const randomSemitones = Math.floor(
       Math.random() * (this.maxSemitones - this.minSemitones + 1)
     ) + this.minSemitones;
-    const randomFreq = this.baseFrequency * Math.pow(2, randomSemitones / 12);
+    const randomFreq = calculateFrequency(this.baseFrequency, randomSemitones);
     
     this.targetFrequency.set(randomFreq);
     this.targetSemitones.set(randomSemitones);

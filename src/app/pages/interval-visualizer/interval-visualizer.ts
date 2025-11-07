@@ -1,11 +1,9 @@
 import { Component, signal, inject, ViewChild, ElementRef, AfterViewInit, OnDestroy, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Audio } from '../../services/audio';
-
-interface Interval {
-  name: string;
-  semitones: number;
-}
+import { Interval, STANDARD_INTERVALS, calculateFrequency } from '../../services/music-utils';
+import { PitchVisualization } from '../../services/pitch-visualization';
+import { SpectrumVisualization } from '../../services/spectrum-visualization';
 
 @Component({
   selector: 'app-interval-visualizer',
@@ -15,24 +13,17 @@ interface Interval {
 })
 export class IntervalVisualizer implements AfterViewInit, OnDestroy {
   private audioService = inject(Audio);
+  private pitchVisualization = inject(PitchVisualization);
+  private spectrumVisualization = inject(SpectrumVisualization);
   @ViewChild('waveformCanvas', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('spectrumCanvas', { static: false }) spectrumCanvasRef!: ElementRef<HTMLCanvasElement>;
   
   private animationFrameId: number | null = null;
-  private spectrumAnimationFrameId: number | null = null;
   private analyser: AnalyserNode | null = null;
   private resizeHandler?: () => void;
-  private spectrumResizeHandler?: () => void;
+  private spectrumCleanup: (() => void) | null = null;
 
-  readonly intervals: Interval[] = [
-    { name: 'Major 2nd', semitones: 2 },
-    { name: 'Major 3rd', semitones: 4 },
-    { name: 'Perfect 4th', semitones: 5 },
-    { name: 'Perfect 5th', semitones: 7 },
-    { name: 'Major 6th', semitones: 9 },
-    { name: 'Major 7th', semitones: 11 },
-    { name: 'Octave', semitones: 12 },
-  ];
+  readonly intervals: Interval[] = STANDARD_INTERVALS;
 
   readonly isPlaying = signal(false);
   readonly activeNote = signal<1 | 2 | 'both' | null>(null);
@@ -88,14 +79,14 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
       
       if (showSpectrum) {
         setTimeout(() => {
-          if (this.spectrumCanvasRef?.nativeElement && !this.spectrumAnimationFrameId) {
+          if (this.spectrumCanvasRef?.nativeElement && !this.spectrumCleanup) {
             this.setupSpectrumVisualization();
           }
         }, 100);
       } else {
-        if (this.spectrumAnimationFrameId !== null) {
-          cancelAnimationFrame(this.spectrumAnimationFrameId);
-          this.spectrumAnimationFrameId = null;
+        if (this.spectrumCleanup) {
+          this.spectrumCleanup();
+          this.spectrumCleanup = null;
         }
       }
     });
@@ -128,14 +119,12 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
     }
-    if (this.spectrumAnimationFrameId !== null) {
-      cancelAnimationFrame(this.spectrumAnimationFrameId);
+    if (this.spectrumCleanup) {
+      this.spectrumCleanup();
+      this.spectrumCleanup = null;
     }
     if (this.resizeHandler) {
       window.removeEventListener('resize', this.resizeHandler);
-    }
-    if (this.spectrumResizeHandler) {
-      window.removeEventListener('resize', this.spectrumResizeHandler);
     }
   }
 
@@ -277,160 +266,53 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
 
   private getFrequencyRange(): { min: number; max: number } {
     // For visualizer, use a fixed range based on A4 ± 12 semitones
-    const minFreq = this.baseFrequency * Math.pow(2, -12 / 12);
-    const maxFreq = this.baseFrequency * Math.pow(2, 12 / 12);
+    const minFreq = calculateFrequency(this.baseFrequency, -12);
+    const maxFreq = calculateFrequency(this.baseFrequency, 12);
     return { min: minFreq, max: maxFreq };
   }
 
   private setupSpectrumVisualization(): void {
-    // Clean up existing animation if any
-    if (this.spectrumAnimationFrameId !== null) {
-      cancelAnimationFrame(this.spectrumAnimationFrameId);
-      this.spectrumAnimationFrameId = null;
+    // Clean up existing visualization if any
+    if (this.spectrumCleanup) {
+      this.spectrumCleanup();
+      this.spectrumCleanup = null;
     }
     
-    if (!this.spectrumCanvasRef) {
+    if (!this.spectrumCanvasRef?.nativeElement) {
       console.warn('Spectrum canvas ref not available');
       return;
     }
 
     const canvas = this.spectrumCanvasRef.nativeElement;
-    if (!canvas) {
-      console.warn('Canvas element not available');
-      return;
-    }
+    const freqRange = this.getFrequencyRange();
     
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      console.warn('Could not get 2d context');
-      return;
-    }
-
-    // Ensure audio context is initialized and analyser is available
-    this.audioService.resume().then(() => {
-      if (!this.analyser) {
-        this.analyser = this.audioService.getAnalyser();
-      }
-      
-      if (!this.analyser) {
-        console.warn('Analyser not available');
-        return;
-      }
-
-      // Set canvas size to match display size
-      let canvasWidth = 0;
-      let canvasHeight = 0;
-      const visualizationHeightPercent = 0.6; // 60% of canvas height
-      
-      const resizeCanvas = () => {
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) {
-          setTimeout(resizeCanvas, 100);
-          return;
-        }
-        const dpr = window.devicePixelRatio || 1;
-        canvasWidth = rect.width;
-        canvasHeight = rect.height;
-        
-        canvas.width = canvasWidth * dpr;
-        canvas.height = canvasHeight * dpr;
-        
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.scale(dpr, dpr);
-      };
-
-      resizeCanvas();
-      this.spectrumResizeHandler = resizeCanvas;
-      window.addEventListener('resize', this.spectrumResizeHandler);
-
-      const bufferLength = this.analyser.frequencyBinCount;
-      const dataArray = new Uint8Array(bufferLength);
-      
-      const sampleRate = this.audioService.getSampleRate();
-      const frequencyResolution = sampleRate / (this.analyser.fftSize || 2048);
-      
-      const freqRange = this.getFrequencyRange();
-      
-      const frequencyToBin = (freq: number): number => {
-        return Math.floor(freq / frequencyResolution);
-      };
-      
-      const logMin = Math.log2(freqRange.min);
-      const logMax = Math.log2(freqRange.max);
-      const logRange = logMax - logMin;
-
-      const draw = () => {
-        if (!this.analyser || !ctx) return;
-
-        this.spectrumAnimationFrameId = requestAnimationFrame(draw);
-
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0 && (rect.width !== canvasWidth || rect.height !== canvasHeight)) {
-          resizeCanvas();
-        }
-
-        if (canvasWidth === 0 || canvasHeight === 0) {
-          return;
-        }
-
-        this.analyser.getByteFrequencyData(dataArray);
-
-        ctx.fillStyle = '#1a1a1a';
-        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-
-        const vizHeight = canvasHeight * visualizationHeightPercent;
-        const vizTop = (canvasHeight - vizHeight) / 2;
-        const vizBottom = vizTop + vizHeight;
-
-        const barCount = 256;
-        const barWidth = canvasWidth / barCount;
-        let x = 0;
-
-        for (let i = 0; i < barCount; i++) {
-          const logPosition = logMin + (i / barCount) * logRange;
-          const frequency = Math.pow(2, logPosition);
-          
-          const binIndex = Math.min(bufferLength - 1, Math.max(0, frequencyToBin(frequency)));
-          const value = dataArray[binIndex] || 0;
-          
-          const barHeight = (value / 255) * vizHeight;
-
-          if (barHeight > 1) {
-            const barTop = vizBottom - barHeight;
-            const gradient = ctx.createLinearGradient(0, barTop, 0, vizBottom);
-            gradient.addColorStop(0, '#667eea');
-            gradient.addColorStop(1, '#764ba2');
-
-            ctx.fillStyle = gradient;
-            ctx.fillRect(x, barTop, barWidth - 1, barHeight);
-          }
-
-          x += barWidth;
-        }
-      };
-
-      draw();
+    this.spectrumCleanup = this.spectrumVisualization.setup(canvas, {
+      minFrequency: freqRange.min,
+      maxFrequency: freqRange.max,
+      visualizationHeightPercent: 0.6
     });
   }
 
   getPitchPosition(semitones: number | null): number {
-    if (semitones === null) return 50;
-    const normalized = semitones / this.maxSemitones;
-    return Math.max(5, Math.min(95, 5 + (normalized * 90)));
+    return this.pitchVisualization.getPosition(semitones, 0, this.maxSemitones);
   }
 
   getIntervalLineHeight(): number {
-    const first = this.firstNoteSemitones();
-    const second = this.secondNoteSemitones();
-    if (first === null || second === null) return 0;
-    return Math.abs(this.getPitchPosition(second) - this.getPitchPosition(first));
+    return this.pitchVisualization.getIntervalLineHeight(
+      this.firstNoteSemitones(),
+      this.secondNoteSemitones(),
+      0,
+      this.maxSemitones
+    );
   }
 
   getIntervalLineBottom(): number {
-    const first = this.firstNoteSemitones();
-    const second = this.secondNoteSemitones();
-    if (first === null || second === null) return 0;
-    return Math.min(this.getPitchPosition(first), this.getPitchPosition(second));
+    return this.pitchVisualization.getIntervalLineBottom(
+      this.firstNoteSemitones(),
+      this.secondNoteSemitones(),
+      0,
+      this.maxSemitones
+    );
   }
 
   async playInterval(interval: Interval): Promise<void> {
@@ -441,7 +323,7 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
 
     // Calculate frequencies
     const firstFreq = this.baseFrequency;
-    const secondFreq = this.baseFrequency * Math.pow(2, interval.semitones / 12);
+    const secondFreq = calculateFrequency(this.baseFrequency, interval.semitones);
     
     this.firstNoteFrequency.set(firstFreq);
     this.secondNoteFrequency.set(secondFreq);

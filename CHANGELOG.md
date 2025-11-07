@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0] - 2024-12-19
+
+### Added
+- Frequency spectrum visualization with logarithmic scale
+  - Real-time audio spectrum analyzer showing frequency content
+  - Logarithmic frequency scale for musically meaningful representation
+  - Focused on training frequency range (175 Hz - 1109 Hz)
+  - Visualization uses 60% of canvas height, centered
+- Toggle buttons for visualizations
+  - Users can enable/disable pitch visualization independently
+  - Users can enable/disable spectrum visualization independently
+  - Both visualizations displayed side by side when enabled
+- Interval selection sidebar
+  - Checkbox list to select which intervals to train
+  - Answer buttons automatically adapt to show only selected intervals
+  - Training only uses selected intervals for random playback
+  - Sticky sidebar that stays visible while scrolling
+
+### Improved
+- Spectrum visualization initialization and lifecycle management
+  - Proper reinitialization when toggled on/off
+  - Better error handling and canvas setup
+  - Automatic cleanup when visualization is hidden
+
 ## [1.1.0] - 2024-12-19
 
 ### Added

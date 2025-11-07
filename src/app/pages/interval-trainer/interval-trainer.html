@@ -1,45 +1,69 @@
 <div class="trainer-container">
-  <h1>Interval Trainer</h1>
-  
-  <div class="score-display">
+  <div class="main-content">
+    <h1>Interval Trainer</h1>
+    
+    <div class="score-display">
     <div class="score-item">
       <span class="score-label">Score:</span>
       <span class="score-value">{{ score().correct }} / {{ score().total }}</span>
     </div>
   </div>
 
+  <div class="visualization-controls">
+    <button
+      class="toggle-button"
+      [class.active]="showPitchVisualization()"
+      (click)="showPitchVisualization.set(!showPitchVisualization())"
+    >
+      {{ showPitchVisualization() ? '✓' : '○' }} Pitch Visualization
+    </button>
+    <button
+      class="toggle-button"
+      [class.active]="showSpectrumVisualization()"
+      (click)="showSpectrumVisualization.set(!showSpectrumVisualization())"
+    >
+      {{ showSpectrumVisualization() ? '✓' : '○' }} Spectrum Visualization
+    </button>
+  </div>
+
   <div class="visual-cue-container">
-    <div class="pitch-visualization" *ngIf="currentInterval()">
-      <div class="pitch-indicators">
-        <!-- Higher Note (always at top, semitone position = interval.semitones) -->
-        <div 
-          class="pitch-indicator"
-          [class.first-note]="firstNoteSemitones() !== 0"
-          [class.second-note]="secondNoteSemitones() !== 0"
-          [class.active]="(activeNote() === 1 && firstNoteSemitones() !== 0) || (activeNote() === 2 && secondNoteSemitones() !== 0) || activeNote() === 'both'"
-          [style.bottom.%]="getPitchPosition(firstNoteSemitones() !== 0 ? firstNoteSemitones() : secondNoteSemitones())"
-        >
-          <div class="pitch-line"></div>
+    <div class="visualizations-wrapper">
+      <div class="pitch-visualization" *ngIf="currentInterval() && showPitchVisualization()">
+        <div class="pitch-indicators">
+          <!-- Higher Note (always at top, semitone position = interval.semitones) -->
+          <div 
+            class="pitch-indicator"
+            [class.first-note]="firstNoteSemitones() !== 0"
+            [class.second-note]="secondNoteSemitones() !== 0"
+            [class.active]="(activeNote() === 1 && firstNoteSemitones() !== 0) || (activeNote() === 2 && secondNoteSemitones() !== 0) || activeNote() === 'both'"
+            [style.bottom.%]="getPitchPosition(firstNoteSemitones() !== 0 ? firstNoteSemitones() : secondNoteSemitones())"
+          >
+            <div class="pitch-line"></div>
+          </div>
+          
+          <!-- Lower Note (always at bottom, semitone position = 0) -->
+          <div 
+            class="pitch-indicator"
+            [class.first-note]="firstNoteSemitones() === 0"
+            [class.second-note]="secondNoteSemitones() === 0"
+            [class.active]="(activeNote() === 1 && firstNoteSemitones() === 0) || (activeNote() === 2 && secondNoteSemitones() === 0) || activeNote() === 'both'"
+            [style.bottom.%]="getPitchPosition(0)"
+          >
+            <div class="pitch-line"></div>
+          </div>
+          
+          <!-- Connection Line -->
+          <div 
+            class="interval-line"
+            *ngIf="firstNoteSemitones() !== null && secondNoteSemitones() !== null"
+            [style.height.%]="getIntervalLineHeight()"
+            [style.bottom.%]="getIntervalLineBottom()"
+          ></div>
         </div>
-        
-        <!-- Lower Note (always at bottom, semitone position = 0) -->
-        <div 
-          class="pitch-indicator"
-          [class.first-note]="firstNoteSemitones() === 0"
-          [class.second-note]="secondNoteSemitones() === 0"
-          [class.active]="(activeNote() === 1 && firstNoteSemitones() === 0) || (activeNote() === 2 && secondNoteSemitones() === 0) || activeNote() === 'both'"
-          [style.bottom.%]="getPitchPosition(0)"
-        >
-          <div class="pitch-line"></div>
-        </div>
-        
-        <!-- Connection Line -->
-        <div 
-          class="interval-line"
-          *ngIf="firstNoteSemitones() !== null && secondNoteSemitones() !== null"
-          [style.height.%]="getIntervalLineHeight()"
-          [style.bottom.%]="getIntervalLineBottom()"
-        ></div>
+      </div>
+      
+      <div class="spectrum-visualization" *ngIf="showSpectrumVisualization()">
+        <canvas #spectrumCanvas></canvas>
       </div>
     </div>
   </div>
@@ -73,7 +97,7 @@
 
   <div class="intervals-grid">
     <button
-      *ngFor="let interval of intervals"
+      *ngFor="let interval of availableIntervals()"
       class="interval-button"
       [class.correct]="isCorrect(interval)"
       [class.wrong]="isWrong(interval)"
@@ -82,5 +106,24 @@
     >
       {{ interval.name }}
     </button>
+  </div>
+  </div>
+
+  <div class="interval-selection-sidebar">
+    <h3>Select Intervals</h3>
+    <div class="interval-checkboxes">
+      <label
+        *ngFor="let interval of intervals"
+        class="interval-checkbox"
+        [class.selected]="isIntervalSelected(interval.name)"
+      >
+        <input
+          type="checkbox"
+          [checked]="isIntervalSelected(interval.name)"
+          (change)="toggleInterval(interval.name)"
+        />
+        <span>{{ interval.name }}</span>
+      </label>
+    </div>
   </div>
 </div>

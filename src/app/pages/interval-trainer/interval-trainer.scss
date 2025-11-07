@@ -1,7 +1,19 @@
 .trainer-container {
-  max-width: 800px;
+  display: flex;
+  gap: 2rem;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 2rem;
+  align-items: flex-start;
+  
+  @media (max-width: 1024px) {
+    flex-direction: column;
+  }
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
   text-align: center;
 }
 
@@ -34,6 +46,42 @@ h1 {
   font-size: 1.2rem;
 }
 
+.visualization-controls {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  align-items: center;
+  margin: 1.5rem 0;
+  flex-wrap: wrap;
+}
+
+.toggle-button {
+  padding: 0.75rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #666;
+  background: #f5f5f5;
+  border: 2px solid #ddd;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  &:hover {
+    background: #e8e8e8;
+    border-color: #bbb;
+  }
+
+  &.active {
+    color: #fff;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-color: #667eea;
+    box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);
+  }
+}
+
 .visual-cue-container {
   margin: 2rem 0;
   display: flex;
@@ -43,9 +91,25 @@ h1 {
   min-height: 300px;
 }
 
-.pitch-visualization {
+.visualizations-wrapper {
+  display: flex;
+  flex-direction: row;
+  gap: 2rem;
+  justify-content: center;
+  align-items: center;
   width: 100%;
-  max-width: 600px;
+  max-width: 1200px;
+  
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
+}
+
+.pitch-visualization {
+  flex: 0 0 auto;
+  width: 500px;
+  max-width: 500px;
+  min-width: 300px;
   height: 300px;
   position: relative;
   background: linear-gradient(to top, #f0f0f0 0%, #fafafa 100%);
@@ -53,6 +117,25 @@ h1 {
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   padding: 2rem;
   overflow: hidden;
+}
+
+.spectrum-visualization {
+  flex: 0 0 auto;
+  width: 500px;
+  max-width: 500px;
+  min-width: 300px;
+  height: 300px;
+  position: relative;
+  background: #1a1a1a;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
 }
 
 .pitch-indicators {
@@ -214,5 +297,67 @@ h1 {
 
   &.wrong {
     background: linear-gradient(135deg, #f44336 0%, #c62828 100%);
+  }
+}
+
+.interval-selection-sidebar {
+  flex: 0 0 220px;
+  background: #f9f9f9;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 2rem;
+  
+  @media (max-width: 1024px) {
+    position: static;
+    width: 100%;
+    flex: none;
+  }
+
+  h3 {
+    margin: 0 0 1rem 0;
+    color: #333;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+}
+
+.interval-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.interval-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+
+  &:hover {
+    background: #f0f0f0;
+  }
+
+  &.selected {
+    background: #e8f0fe;
+    border: 1px solid #667eea;
+  }
+
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: #667eea;
+  }
+
+  span {
+    font-size: 0.95rem;
+    color: #333;
+    font-weight: 500;
   }
 }

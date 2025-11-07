@@ -34,6 +34,11 @@ export class Audio {
     return this.analyser;
   }
 
+  getSampleRate(): number {
+    const ctx = this.ensureContext();
+    return ctx.sampleRate;
+  }
+
   async resume(): Promise<void> {
     const ctx = this.ensureContext();
     if (ctx.state !== 'running') {

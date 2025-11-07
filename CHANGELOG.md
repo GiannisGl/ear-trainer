@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0] - 2024-12-19
+
+### Added
+- Enhanced Interval Visualizer page with multiple visualizations
+  - Added pitch visualization (semitone-based spacing) to interval-visualizer
+  - Added frequency spectrum visualization (logarithmic scale) to interval-visualizer
+  - All three visualizations (waveform, pitch, spectrum) displayed side by side
+  - Toggle buttons to enable/disable each visualization independently
+  - Simultaneous playback (harmony) after sequential notes, matching interval-trainer behavior
+  - Visual indicators highlight both notes during harmony playback
+  - Waveform visualization shows purple color and "Harmony" text when both notes play together
+
+### Improved
+- Interval Visualizer layout and responsiveness
+  - All visualizations fit on screen without scrollbars
+  - Equal flex distribution ensures all visualizations are visible
+  - Better initialization and lifecycle management for all visualizations
+
 ## [1.2.0] - 2024-12-19
 
 ### Added

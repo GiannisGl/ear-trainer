@@ -25,6 +25,45 @@
       {{ showSpectrumVisualization() ? '✓' : '○' }} Spectrum Visualization
     </button>
   </div>
+  
+  <div class="playback-mode-selector">
+    <label class="playback-mode-label">Playback Mode:</label>
+    <div class="radio-group">
+      <label class="radio-option">
+        <input
+          type="radio"
+          name="playbackMode"
+          value="sequential"
+          [checked]="playbackMode() === 'sequential'"
+          (change)="playbackMode.set('sequential')"
+          [disabled]="isPlaying()"
+        />
+        <span>Sequential Only</span>
+      </label>
+      <label class="radio-option">
+        <input
+          type="radio"
+          name="playbackMode"
+          value="harmony"
+          [checked]="playbackMode() === 'harmony'"
+          (change)="playbackMode.set('harmony')"
+          [disabled]="isPlaying()"
+        />
+        <span>Harmony Only</span>
+      </label>
+      <label class="radio-option">
+        <input
+          type="radio"
+          name="playbackMode"
+          value="both"
+          [checked]="playbackMode() === 'both'"
+          (change)="playbackMode.set('both')"
+          [disabled]="isPlaying()"
+        />
+        <span>Sequential + Harmony</span>
+      </label>
+    </div>
+  </div>
 
   <div class="visual-cue-container">
     <div class="visualizations-wrapper">

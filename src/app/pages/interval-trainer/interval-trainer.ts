@@ -46,6 +46,7 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
   readonly isDescending = signal(false);
   readonly showPitchVisualization = signal(true);
   readonly showSpectrumVisualization = signal(true);
+  readonly playbackMode = signal<'sequential' | 'harmony' | 'both'>('both');
   
   // Track which intervals are selected for training (default: all selected)
   readonly selectedIntervals = signal<Set<string>>(
@@ -323,42 +324,80 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
 
     await this.audioService.resume();
 
-    this.activeNote.set(1);
     const noteDuration = 800;
     const gap = 200;
-    const togetherDuration = 800;
+    const mode = this.playbackMode();
 
-    this.audioService.playInterval(
-      baseFreq,
-      semitones,
-      noteDuration,
-      gap
-    );
+    if (mode === 'sequential') {
+      // Play only the two notes separately
+      this.activeNote.set(1);
+      
+      this.audioService.playInterval(
+        baseFreq,
+        semitones,
+        noteDuration,
+        gap
+      );
 
-    // First note
-    setTimeout(() => {
-      this.activeNote.set(null);
-      // Second note
       setTimeout(() => {
-        this.activeNote.set(2);
+        this.activeNote.set(null);
         setTimeout(() => {
-          this.activeNote.set(null);
-          // Both notes together
+          this.activeNote.set(2);
           setTimeout(() => {
-            this.activeNote.set('both');
-            this.audioService.playIntervalTogether(
-              baseFreq,
-              semitones,
-              togetherDuration
-            );
+            this.activeNote.set(null);
+            this.isPlaying.set(false);
+          }, noteDuration);
+        }, gap);
+      }, noteDuration);
+    } else if (mode === 'harmony') {
+      // Play only the harmony
+      this.activeNote.set('both');
+      this.audioService.playIntervalTogether(
+        baseFreq,
+        semitones,
+        noteDuration
+      );
+      setTimeout(() => {
+        this.activeNote.set(null);
+        this.isPlaying.set(false);
+      }, noteDuration);
+    } else {
+      // Play both: first sequential, then harmony (current behavior)
+      this.activeNote.set(1);
+      const togetherDuration = 800;
+
+      this.audioService.playInterval(
+        baseFreq,
+        semitones,
+        noteDuration,
+        gap
+      );
+
+      // First note
+      setTimeout(() => {
+        this.activeNote.set(null);
+        // Second note
+        setTimeout(() => {
+          this.activeNote.set(2);
+          setTimeout(() => {
+            this.activeNote.set(null);
+            // Both notes together
             setTimeout(() => {
-              this.activeNote.set(null);
-              this.isPlaying.set(false);
-            }, togetherDuration);
-          }, gap);
-        }, noteDuration);
-      }, gap);
-    }, noteDuration);
+              this.activeNote.set('both');
+              this.audioService.playIntervalTogether(
+                baseFreq,
+                semitones,
+                togetherDuration
+              );
+              setTimeout(() => {
+                this.activeNote.set(null);
+                this.isPlaying.set(false);
+              }, togetherDuration);
+            }, gap);
+          }, noteDuration);
+        }, gap);
+      }, noteDuration);
+    }
   }
 
   getPitchPosition(semitones: number | null): number {

@@ -1,1 +1,22 @@
-<router-outlet />
+<nav class="main-nav">
+  <div class="nav-container">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-brand">
+      Ear Trainer
+    </a>
+    <div class="nav-links">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" class="nav-link">
+        Home
+      </a>
+      <a routerLink="/interval-trainer" routerLinkActive="active" class="nav-link">
+        Interval Trainer
+      </a>
+      <a routerLink="/interval-visualizer" routerLinkActive="active" class="nav-link">
+        Interval Visualizer
+      </a>
+    </div>
+  </div>
+</nav>
+
+<main class="main-content">
+  <router-outlet />
+</main>

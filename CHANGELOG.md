@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.5.0] - 2024-12-19
+
+### Added
+- Navigation menu for easy page navigation
+  - Sticky navigation bar at the top of all pages
+  - Brand link ("Ear Trainer") that navigates to home
+  - Navigation links: Home, Interval Trainer, Interval Visualizer
+  - Active page highlighting with gradient background
+  - Responsive design for mobile devices
+  - Matches existing UI design with gradient color scheme
+- Playback mode selector for Interval Trainer
+  - Three playback modes: Sequential Only, Harmony Only, and Sequential + Harmony
+  - Radio button interface matching the interval-visualizer design
+  - Sequential Only: Plays the two notes separately (no harmony)
+  - Harmony Only: Plays both notes together simultaneously
+  - Sequential + Harmony: Plays sequential notes first, then harmony (default behavior)
+  - Playback mode selector is disabled while playing to prevent mid-playback changes
+  - Consistent behavior across both Interval Trainer and Interval Visualizer pages
+
 ## [1.4.0] - 2024-12-19
 
 ### Added

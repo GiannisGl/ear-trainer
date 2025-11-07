@@ -109,6 +109,161 @@ export class Audio {
     this.scheduleToneAt(secondFreq, now, durationMs);
   }
 
+  /**
+   * Play an interval sequentially (two notes separately)
+   * @param baseFrequencyHz Base frequency in Hz
+   * @param semitoneSteps Semitone steps (can be negative for descending)
+   * @param callbacks Callbacks for state updates during playback
+   * @param noteDurationMs Duration of each note in milliseconds (default: 800)
+   * @param gapMs Gap between sequential notes in milliseconds (default: 200)
+   * @returns Promise that resolves when playback completes
+   */
+  async playIntervalSequential(
+    baseFrequencyHz: number,
+    semitoneSteps: number,
+    callbacks: {
+      onFirstNote?: () => void;
+      onSecondNote?: () => void;
+      onComplete?: () => void;
+      onClear?: () => void;
+    } = {},
+    noteDurationMs = 800,
+    gapMs = 200
+  ): Promise<void> {
+    await this.resume();
+
+    const { onFirstNote, onSecondNote, onComplete, onClear } = callbacks;
+
+    if (onFirstNote) onFirstNote();
+    this.playInterval(baseFrequencyHz, semitoneSteps, noteDurationMs, gapMs);
+
+    setTimeout(() => {
+      if (onClear) onClear();
+      setTimeout(() => {
+        if (onSecondNote) onSecondNote();
+        setTimeout(() => {
+          if (onClear) onClear();
+          if (onComplete) onComplete();
+        }, noteDurationMs);
+      }, gapMs);
+    }, noteDurationMs);
+  }
+
+  /**
+   * Play an interval as harmony (both notes simultaneously)
+   * @param baseFrequencyHz Base frequency in Hz
+   * @param semitoneSteps Semitone steps (can be negative for descending)
+   * @param callbacks Callbacks for state updates during playback
+   * @param noteDurationMs Duration of the harmony in milliseconds (default: 800)
+   * @returns Promise that resolves when playback completes
+   */
+  async playIntervalHarmony(
+    baseFrequencyHz: number,
+    semitoneSteps: number,
+    callbacks: {
+      onHarmony?: () => void;
+      onComplete?: () => void;
+      onClear?: () => void;
+    } = {},
+    noteDurationMs = 800
+  ): Promise<void> {
+    await this.resume();
+
+    const { onHarmony, onComplete, onClear } = callbacks;
+
+    if (onHarmony) onHarmony();
+    this.playIntervalTogether(baseFrequencyHz, semitoneSteps, noteDurationMs);
+    setTimeout(() => {
+      if (onClear) onClear();
+      if (onComplete) onComplete();
+    }, noteDurationMs);
+  }
+
+  /**
+   * Play an interval both sequentially and then as harmony
+   * @param baseFrequencyHz Base frequency in Hz
+   * @param semitoneSteps Semitone steps (can be negative for descending)
+   * @param callbacks Callbacks for state updates during playback
+   * @param noteDurationMs Duration of each note in milliseconds (default: 800)
+   * @param gapMs Gap between sequential notes in milliseconds (default: 200)
+   * @returns Promise that resolves when playback completes
+   */
+  async playIntervalBoth(
+    baseFrequencyHz: number,
+    semitoneSteps: number,
+    callbacks: {
+      onFirstNote?: () => void;
+      onSecondNote?: () => void;
+      onHarmony?: () => void;
+      onComplete?: () => void;
+      onClear?: () => void;
+    } = {},
+    noteDurationMs = 800,
+    gapMs = 200
+  ): Promise<void> {
+    await this.resume();
+
+    const { onFirstNote, onSecondNote, onHarmony, onComplete, onClear } = callbacks;
+    const togetherDuration = noteDurationMs;
+
+    if (onFirstNote) onFirstNote();
+    this.playInterval(baseFrequencyHz, semitoneSteps, noteDurationMs, gapMs);
+
+    // First note
+    setTimeout(() => {
+      if (onClear) onClear();
+      // Second note
+      setTimeout(() => {
+        if (onSecondNote) onSecondNote();
+        setTimeout(() => {
+          if (onClear) onClear();
+          // Both notes together
+          setTimeout(() => {
+            if (onHarmony) onHarmony();
+            this.playIntervalTogether(baseFrequencyHz, semitoneSteps, togetherDuration);
+            setTimeout(() => {
+              if (onClear) onClear();
+              if (onComplete) onComplete();
+            }, togetherDuration);
+          }, gapMs);
+        }, noteDurationMs);
+      }, gapMs);
+    }, noteDurationMs);
+  }
+
+  /**
+   * Play an interval with configurable playback mode (dispatcher method)
+   * @param baseFrequencyHz Base frequency in Hz
+   * @param semitoneSteps Semitone steps (can be negative for descending)
+   * @param mode Playback mode: 'sequential', 'harmony', or 'both'
+   * @param callbacks Callbacks for state updates during playback
+   * @param noteDurationMs Duration of each note in milliseconds (default: 800)
+   * @param gapMs Gap between sequential notes in milliseconds (default: 200)
+   * @returns Promise that resolves when playback completes
+   */
+  async playIntervalWithMode(
+    baseFrequencyHz: number,
+    semitoneSteps: number,
+    mode: 'sequential' | 'harmony' | 'both',
+    callbacks: {
+      onFirstNote?: () => void;
+      onSecondNote?: () => void;
+      onHarmony?: () => void;
+      onComplete?: () => void;
+      onClear?: () => void;
+    } = {},
+    noteDurationMs = 800,
+    gapMs = 200
+  ): Promise<void> {
+    if (mode === 'sequential') {
+      return this.playIntervalSequential(baseFrequencyHz, semitoneSteps, callbacks, noteDurationMs, gapMs);
+    } else if (mode === 'harmony') {
+      return this.playIntervalHarmony(baseFrequencyHz, semitoneSteps, callbacks, noteDurationMs);
+    } else {
+      return this.playIntervalBoth(baseFrequencyHz, semitoneSteps, callbacks, noteDurationMs, gapMs);
+    }
+  }
+
   private scheduleToneAt(freq: number, startTime: number, durationMs: number): void {
     const ctx = this.ensureContext();
     const durationSec = durationMs / 1000;

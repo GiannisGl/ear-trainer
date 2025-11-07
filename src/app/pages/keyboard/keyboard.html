@@ -1,6 +1,6 @@
 <div class="keyboard-container">
   <h1>Keyboard</h1>
-  <p class="subtitle">Play notes using your keyboard: ` a z s x c f v g b n j m k , l .</p>
+  <p class="subtitle">Play notes using your keyboard: ` a z s x c f v g b n j m k , l . /</p>
   
   <div class="pitch-visualization-container">
     <div class="pitch-visualization" *ngIf="activeSemitones() !== null">
@@ -29,10 +29,10 @@
         [class.white-key]="!key.isBlack"
         [class.active]="isKeyActive(key)"
         (mousedown)="playNote(key)"
-        (mouseup)="stopNote(key.note)"
-        (mouseleave)="stopNote(key.note)"
+        (mouseup)="stopNote(key)"
+        (mouseleave)="stopNote(key)"
         (touchstart)="playNote(key)"
-        (touchend)="stopNote(key.note)"
+        (touchend)="stopNote(key)"
       >
         <div class="key-label">{{ key.note }}</div>
         <div class="key-code">{{ key.keyCode }}</div>
@@ -54,8 +54,8 @@
   <div class="instructions">
     <h3>How to use:</h3>
     <ol>
-      <li>Click on the keys or use your keyboard: ` a z s x c f v g b n j m k , l .</li>
-      <li>Notes mapped: G, G#, A, A#, B, C, C#, D, D#, E, F, F#, G, G#, A, A#, B</li>
+      <li>Click on the keys or use your keyboard: ` a z s x c f v g b n j m k , l . /</li>
+      <li>Notes mapped: G, G#, A, A#, B, C, C#, D, D#, E, F, F#, G, G#, A, A#, B, C</li>
       <li>Hold the key to sustain the note</li>
       <li>The pitch visualization shows the current note</li>
       <li>White keys are natural notes, black keys are sharps</li>

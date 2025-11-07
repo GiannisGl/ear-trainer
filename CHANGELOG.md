@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2025-11-07
+
+### Added
+- Extended keyboard range with additional C note
+  - Added C note mapped to "/" key
+  - Keyboard now covers 1.5 octaves (17 semitones) from G to C
+
+### Improved
+- Polyphonic support
+  - Fixed note tracking to use semitones instead of note names
+  - All keys can now play simultaneously without conflicts
+  - Multiple notes properly highlighted when playing chords
+- Piano-like sustain
+  - Increased release time to 0.1 seconds for more natural decay
+  - Notes fade out smoothly after key release, simulating piano behavior
+- Audio quality
+  - Added master gain node for proper mixing of multiple notes
+  - Fixed frequency interference when playing multiple notes simultaneously
+  - Notes now mix cleanly without phase cancellation or distortion
+  - Matches the clean audio quality of interval trainer/visualizer
+
+### Fixed
+- Frequency interference when playing multiple notes
+  - All oscillators now route through master gain node
+  - Prevents phase cancellation and distortion in chords
+  - Clean harmony playback matching interval trainer behavior
+
 ## [2.0.0] - 2025-11-07
 
 ### Added

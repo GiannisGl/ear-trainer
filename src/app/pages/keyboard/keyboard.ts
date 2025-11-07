@@ -19,18 +19,19 @@ interface Key {
 export class Keyboard implements AfterViewInit, OnDestroy {
   private audioService = inject(Audio);
   private audioContext: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
   
-  private activeOscillators: Map<string, OscillatorNode> = new Map();
-  private activeGains: Map<string, GainNode> = new Map();
-  private activeFilters: Map<string, BiquadFilterNode> = new Map();
+  private activeOscillators: Map<number, OscillatorNode> = new Map();
+  private activeGains: Map<number, GainNode> = new Map();
+  private activeFilters: Map<number, BiquadFilterNode> = new Map();
 
   readonly activeNote = signal<string | null>(null);
   readonly activeSemitones = signal<number | null>(null);
   readonly baseFrequency = 440; // A4
   readonly baseSemitones = 9; // A4 is 9 semitones above C4
 
-  // Keyboard mapping: G, G#, A, A#, B, C, C#, D, D#, E, F, F#, G, G#, A, A#
-  // to keys: ` a z s x c f v g b h n m k , l .
+  // Keyboard mapping: G, G#, A, A#, B, C, C#, D, D#, E, F, F#, G, G#, A, A#, B, C
+  // to keys: ` a z s x c f v g b n j m k , l . /
   // Starting from G (7 semitones above C, so -2 from A4 base)
   readonly keys: Key[] = [
     { note: 'G', frequency: this.baseFrequency * Math.pow(2, -2 / 12), semitones: -2, keyCode: '`', isBlack: false },
@@ -50,15 +51,22 @@ export class Keyboard implements AfterViewInit, OnDestroy {
     { note: 'A', frequency: this.baseFrequency * Math.pow(2, 12 / 12), semitones: 12, keyCode: ',', isBlack: false },
     { note: 'A#', frequency: this.baseFrequency * Math.pow(2, 13 / 12), semitones: 13, keyCode: 'l', isBlack: true },
     { note: 'B', frequency: this.baseFrequency * Math.pow(2, 14 / 12), semitones: 14, keyCode: '.', isBlack: false },
+    { note: 'C', frequency: this.baseFrequency * Math.pow(2, 15 / 12), semitones: 15, keyCode: '/', isBlack: false },
   ];
 
   private readonly minSemitones = -2;
-  private readonly maxSemitones = 14;
+  private readonly maxSemitones = 15;
 
   async ngAfterViewInit(): Promise<void> {
     await this.audioService.resume();
     // Initialize audio context for keyboard and ensure it's running
     this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    
+    // Create master gain node for proper mixing of multiple notes
+    this.masterGain = this.audioContext.createGain();
+    this.masterGain.gain.value = 0.2; // Lower gain to prevent clipping when multiple notes play
+    this.masterGain.connect(this.audioContext.destination);
+    
     if (this.audioContext.state !== 'running') {
       await this.audioContext.resume();
     }
@@ -67,7 +75,7 @@ export class Keyboard implements AfterViewInit, OnDestroy {
     const silentGain = this.audioContext.createGain();
     silentGain.gain.value = 0;
     silentOscillator.connect(silentGain);
-    silentGain.connect(this.audioContext.destination);
+    silentGain.connect(this.masterGain);
     silentOscillator.start();
     silentOscillator.stop(this.audioContext.currentTime + 0.001);
   }
@@ -81,13 +89,13 @@ export class Keyboard implements AfterViewInit, OnDestroy {
   handleKeyDown(event: KeyboardEvent): void {
     const pressedKey = event.key.toLowerCase();
     // Prevent default to avoid browser shortcuts for all keyboard keys
-    const keyboardKeys = ['`', 'a', 'z', 's', 'x', 'c', 'f', 'v', 'g', 'b', 'n', 'j', 'm', 'k', ',', 'l', '.'];
+    const keyboardKeys = ['`', 'a', 'z', 's', 'x', 'c', 'f', 'v', 'g', 'b', 'n', 'j', 'm', 'k', ',', 'l', '.', '/'];
     if (keyboardKeys.includes(pressedKey)) {
       event.preventDefault();
     }
 
     const key = this.keys.find(k => k.keyCode === pressedKey);
-    if (key && !this.activeOscillators.has(key.note)) {
+    if (key && !this.activeOscillators.has(key.semitones)) {
       this.playNote(key);
     }
   }
@@ -97,17 +105,23 @@ export class Keyboard implements AfterViewInit, OnDestroy {
     const pressedKey = event.key.toLowerCase();
     const key = this.keys.find(k => k.keyCode === pressedKey);
     if (key) {
-      this.stopNote(key.note);
+      this.stopNote(key);
     }
   }
 
   playNote(key: Key): void {
-    if (this.activeOscillators.has(key.note)) {
+    if (this.activeOscillators.has(key.semitones)) {
       return; // Already playing
     }
 
     if (!this.audioContext) {
       this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      // Create master gain node if it doesn't exist
+      if (!this.masterGain) {
+        this.masterGain = this.audioContext.createGain();
+        this.masterGain.gain.value = 0.2; // Lower gain to prevent clipping when multiple notes play
+        this.masterGain.connect(this.audioContext.destination);
+      }
     }
     
     const ctx = this.audioContext;
@@ -137,30 +151,33 @@ export class Keyboard implements AfterViewInit, OnDestroy {
     // Use setValueAtTime for instant response instead of ramp
     amp.gain.setValueAtTime(maxGain, ctx.currentTime);
 
-    // Connect: oscillator -> filter -> amp -> destination
+    // Connect: oscillator -> filter -> amp -> masterGain -> destination
+    // Using masterGain ensures proper mixing of multiple notes without interference
     oscillator.connect(filter);
     filter.connect(amp);
-    amp.connect(ctx.destination);
+    amp.connect(this.masterGain!);
 
     oscillator.start(ctx.currentTime);
 
-    this.activeOscillators.set(key.note, oscillator);
-    this.activeGains.set(key.note, amp);
-    this.activeFilters.set(key.note, filter);
+    this.activeOscillators.set(key.semitones, oscillator);
+    this.activeGains.set(key.semitones, amp);
+    this.activeFilters.set(key.semitones, filter);
 
+    // Update display to show the most recently played note
     this.activeNote.set(key.note);
     this.activeSemitones.set(key.semitones);
   }
 
-  stopNote(note: string): void {
-    const oscillator = this.activeOscillators.get(note);
-    const gain = this.activeGains.get(note);
+  stopNote(key: Key): void {
+    const semitones = key.semitones;
+    const oscillator = this.activeOscillators.get(semitones);
+    const gain = this.activeGains.get(semitones);
 
     if (oscillator && gain && this.audioContext) {
       const ctx = this.audioContext;
-      const release = 0.05;
+      const release = 0.1; // Longer release time for piano-like sustain
       
-      // Release envelope
+      // Release envelope - smooth fade out
       gain.gain.cancelScheduledValues(ctx.currentTime);
       gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
       gain.gain.linearRampToValueAtTime(0, ctx.currentTime + release);
@@ -174,18 +191,18 @@ export class Keyboard implements AfterViewInit, OnDestroy {
         }
       }, release * 1000);
 
-      this.activeOscillators.delete(note);
-      this.activeGains.delete(note);
-      this.activeFilters.delete(note);
+      this.activeOscillators.delete(semitones);
+      this.activeGains.delete(semitones);
+      this.activeFilters.delete(semitones);
 
       // Update active note display - show the most recently played note that's still active
-      if (this.activeNote() === note) {
+      if (this.activeSemitones() === semitones) {
         // Find the most recently active note
-        const activeNotes = Array.from(this.activeOscillators.keys());
-        if (activeNotes.length > 0) {
-          // Show the last note in the map (most recently added)
-          const lastNote = activeNotes[activeNotes.length - 1];
-          const lastKey = this.keys.find(k => k.note === lastNote);
+        const activeSemitonesArray = Array.from(this.activeOscillators.keys());
+        if (activeSemitonesArray.length > 0) {
+          // Show the last semitones in the map (most recently added)
+          const lastSemitones = activeSemitonesArray[activeSemitonesArray.length - 1];
+          const lastKey = this.keys.find(k => k.semitones === lastSemitones);
           if (lastKey) {
             this.activeNote.set(lastKey.note);
             this.activeSemitones.set(lastKey.semitones);
@@ -199,7 +216,7 @@ export class Keyboard implements AfterViewInit, OnDestroy {
   }
 
   stopAllNotes(): void {
-    this.keys.forEach(key => this.stopNote(key.note));
+    this.keys.forEach(key => this.stopNote(key));
   }
 
   getPitchPosition(semitones: number | null): number {
@@ -210,7 +227,8 @@ export class Keyboard implements AfterViewInit, OnDestroy {
   }
 
   isKeyActive(key: Key): boolean {
-    return this.activeSemitones() === key.semitones;
+    // Check if this specific key (by semitones) is currently playing
+    return this.activeOscillators.has(key.semitones);
   }
 
   getActiveFrequency(): string {

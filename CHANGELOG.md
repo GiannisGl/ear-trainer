@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.1] - 2025-11-07
+
+### Refactored
+- Extracted shared services to reduce code duplication
+  - Created `music-utils` service with Interval interface and STANDARD_INTERVALS
+  - Created `pitch-visualization` service for pitch position calculations
+  - Created `spectrum-visualization` service for spectrum canvas rendering
+  - All pages now use shared services instead of duplicated code
+  - Reduced codebase by ~371 lines while improving maintainability
+
+### Fixed
+- Keyboard frequency display now correctly shows frequency for second octave notes
+  - Fixed issue where notes in second octave (G and above) showed wrong frequency
+  - Now uses semitones instead of note names to identify correct key
+
 ## [2.1.0] - 2025-11-07
 
 ### Added

@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.7.0] - 2024-12-19
+
+### Added
+- Pitch Matcher page for pitch matching training
+  - New page accessible via navigation menu and home page
+  - Plays random notes within training range (A4 ± 12 semitones)
+  - Real-time microphone input for voice/hum/whistle detection
+  - Pitch visualization showing target note and user's voice
+  - Target note (purple line) stays visible after playback as reference
+  - User's voice (green line) updates in real-time during recording
+  - Advanced noise filtering to focus on voice/hum/whistle
+    - Noise gate threshold to filter background noise
+    - Frequency range filtering (80-2000 Hz) for human voice range
+    - Fundamental frequency detection to avoid harmonics
+    - Local peak detection to filter noise spikes
+  - Visual feedback with frequency display for both target and user pitch
+  - Instructions and status indicators
+
+### Improved
+- Pitch detection algorithm
+  - Better noise filtering and background noise rejection
+  - More accurate fundamental frequency detection
+  - Improved real-time responsiveness
+
 ## [1.6.0] - 2024-12-19
 
 ### Added

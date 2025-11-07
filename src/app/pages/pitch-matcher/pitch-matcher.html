@@ -1,0 +1,75 @@
+<div class="pitch-matcher-container">
+  <h1>Pitch Matcher</h1>
+  <p class="subtitle">Match the pitch by singing or whistling</p>
+  
+  <div class="controls">
+    <button
+      class="play-button"
+      [disabled]="isPlaying()"
+      (click)="playRandomNote()"
+    >
+      {{ isPlaying() ? 'Playing...' : 'Play Random Note' }}
+    </button>
+    <button
+      class="record-button"
+      [class.recording]="isRecording()"
+      (click)="startRecording()"
+    >
+      {{ isRecording() ? 'Stop Recording' : 'Start Recording' }}
+    </button>
+  </div>
+
+  <div class="pitch-visualization-container">
+    <div class="pitch-visualization" *ngIf="targetFrequency()">
+      <div class="pitch-indicators">
+        <!-- Target Note (reference, always visible after playing) -->
+        <div 
+          class="pitch-indicator target-note"
+          [style.bottom.%]="getPitchPosition(targetSemitones())"
+        >
+          <div class="pitch-line"></div>
+          <div class="pitch-label">Target</div>
+        </div>
+        
+        <!-- User's Voice (real-time) -->
+        <div 
+          class="pitch-indicator user-note"
+          *ngIf="userSemitones() !== null"
+          [style.bottom.%]="getPitchPosition(userSemitones())"
+        >
+          <div class="pitch-line"></div>
+          <div class="pitch-label">Your Voice</div>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="!targetFrequency()" class="no-note-message">
+      Click "Play Random Note" to start
+    </div>
+  </div>
+
+  <div class="info-panel">
+    <div *ngIf="targetFrequency()" class="info-item">
+      <span class="info-label">Target Frequency:</span>
+      <span class="info-value">{{ targetFrequency()?.toFixed(1) }} Hz</span>
+    </div>
+    <div *ngIf="userFrequency()" class="info-item">
+      <span class="info-label">Your Frequency:</span>
+      <span class="info-value user-frequency">{{ userFrequency()?.toFixed(1) }} Hz</span>
+    </div>
+    <div *ngIf="isRecording()" class="info-item">
+      <span class="info-label">Status:</span>
+      <span class="info-value recording-status">Recording...</span>
+    </div>
+  </div>
+
+  <div class="instructions">
+    <h3>How to use:</h3>
+    <ol>
+      <li>Click "Play Random Note" to hear a random pitch</li>
+      <li>Click "Start Recording" to begin recording your voice</li>
+      <li>Sing or whistle to match the pitch</li>
+      <li>The green line shows your voice pitch, the purple line shows the target note</li>
+    </ol>
+  </div>
+</div>
+

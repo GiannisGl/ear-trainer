@@ -1,0 +1,35 @@
+<div class="trainer-container">
+  <h1>Interval Visualizer</h1>
+  
+  <div class="visual-cue-container">
+    <div class="waveform-wrapper">
+      <canvas #waveformCanvas class="waveform-canvas"></canvas>
+    </div>
+    <div *ngIf="currentInterval() && !isPlaying()" class="frequency-info">
+      <div class="freq-item">
+        <span class="freq-label">First Note:</span>
+        <span class="freq-value">{{ firstNoteFrequency()?.toFixed(1) }} Hz</span>
+      </div>
+      <div class="freq-item">
+        <span class="freq-label">Second Note:</span>
+        <span class="freq-value">{{ secondNoteFrequency()?.toFixed(1) }} Hz</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="intervals-grid">
+    <button
+      *ngFor="let interval of intervals"
+      class="interval-button"
+      [disabled]="isPlaying()"
+      (click)="playInterval(interval)"
+    >
+      {{ interval.name }}
+    </button>
+  </div>
+
+  <div *ngIf="currentInterval()" class="current-interval">
+    Playing: {{ currentInterval()?.name }}
+  </div>
+</div>
+

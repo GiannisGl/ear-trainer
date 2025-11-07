@@ -1,0 +1,94 @@
+<div class="trainer-container">
+  <h1>Interval Trainer</h1>
+  
+  <div class="score-display">
+    <div class="score-item">
+      <span class="score-label">Score:</span>
+      <span class="score-value">{{ score().correct }} / {{ score().total }}</span>
+    </div>
+  </div>
+
+  <div class="visual-cue-container">
+    <div class="pitch-visualization" *ngIf="currentInterval()">
+      <div class="pitch-scale">
+        <div class="pitch-line" *ngFor="let line of pitchScaleLines"></div>
+      </div>
+      <div class="pitch-indicators">
+        <!-- First Note -->
+        <div 
+          class="pitch-indicator first-note"
+          [class.active]="activeNote() === 1"
+          [style.bottom.%]="getPitchPosition(firstNoteFrequency())"
+        >
+          <div class="pitch-line"></div>
+          <div class="pitch-label" *ngIf="firstNoteFrequency()">
+            {{ firstNoteFrequency()!.toFixed(0) }} Hz
+          </div>
+        </div>
+        
+        <!-- Second Note -->
+        <div 
+          class="pitch-indicator second-note"
+          [class.active]="activeNote() === 2"
+          [style.bottom.%]="getPitchPosition(secondNoteFrequency())"
+        >
+          <div class="pitch-line"></div>
+          <div class="pitch-label" *ngIf="secondNoteFrequency()">
+            {{ secondNoteFrequency()!.toFixed(0) }} Hz
+          </div>
+        </div>
+        
+        <!-- Connection Line -->
+        <div 
+          class="interval-line"
+          *ngIf="firstNoteFrequency() && secondNoteFrequency()"
+          [style.height.%]="getIntervalLineHeight()"
+          [style.bottom.%]="getIntervalLineBottom()"
+        ></div>
+      </div>
+    </div>
+    <div class="waveform-wrapper" *ngIf="false">
+      <canvas #waveformCanvas class="waveform-canvas"></canvas>
+    </div>
+  </div>
+
+  <div class="play-button-container">
+    <button
+      class="play-button"
+      [disabled]="isPlaying() || (correctAnswer() && !selectedAnswer())"
+      (click)="playRandomInterval()"
+    >
+      {{ isPlaying() ? 'Playing...' : 'Play Random Interval' }}
+    </button>
+    <button
+      *ngIf="currentInterval()"
+      class="replay-button"
+      [disabled]="isPlaying()"
+      (click)="replayInterval()"
+    >
+      {{ isPlaying() ? 'Playing...' : 'Replay' }}
+    </button>
+  </div>
+
+  <div *ngIf="showResult() && correctAnswer()" class="result-message">
+    <div *ngIf="selectedAnswer() === correctAnswer()" class="result-correct">
+      ✓ Correct! It was {{ correctAnswer()?.name }}
+    </div>
+    <div *ngIf="selectedAnswer() !== correctAnswer()" class="result-incorrect">
+      ✗ Incorrect. The answer was {{ correctAnswer()?.name }}
+    </div>
+  </div>
+
+  <div class="intervals-grid">
+    <button
+      *ngFor="let interval of intervals"
+      class="interval-button"
+      [class.correct]="isCorrect(interval)"
+      [class.wrong]="isWrong(interval)"
+      [disabled]="!showResult() && !correctAnswer()"
+      (click)="selectAnswer(interval)"
+    >
+      {{ interval.name }}
+    </button>
+  </div>
+</div>

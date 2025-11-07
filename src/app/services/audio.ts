@@ -1,0 +1,108 @@
+import { Injectable } from '@angular/core';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class Audio {
+  private audioContext: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private analyser: AnalyserNode | null = null;
+
+  private ensureContext(): AudioContext {
+    if (!this.audioContext) {
+      const context = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const gain = context.createGain();
+      gain.gain.value = 0.2;
+      
+      // Create analyser for waveform visualization
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.8;
+      
+      gain.connect(analyser);
+      analyser.connect(context.destination);
+      
+      this.audioContext = context;
+      this.masterGain = gain;
+      this.analyser = analyser;
+    }
+    return this.audioContext!;
+  }
+
+  getAnalyser(): AnalyserNode | null {
+    this.ensureContext();
+    return this.analyser;
+  }
+
+  async resume(): Promise<void> {
+    const ctx = this.ensureContext();
+    if (ctx.state !== 'running') {
+      await ctx.resume();
+    }
+  }
+
+  playTone(frequencyHz: number, durationMs: number): number {
+    const ctx = this.ensureContext();
+    const now = ctx.currentTime;
+    const durationSec = durationMs / 1000;
+
+    const oscillator = ctx.createOscillator();
+    const amp = ctx.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequencyHz, now);
+
+    // Simple envelope to reduce clicks
+    const attack = 0.01;
+    const release = 0.05;
+    const maxGain = 0.9;
+    amp.gain.setValueAtTime(0, now);
+    amp.gain.linearRampToValueAtTime(maxGain, now + attack);
+    amp.gain.setValueAtTime(maxGain, now + durationSec - release);
+    amp.gain.linearRampToValueAtTime(0, now + durationSec);
+
+    oscillator.connect(amp);
+    amp.connect(this.masterGain!);
+    oscillator.start(now);
+    oscillator.stop(now + durationSec);
+
+    return durationMs;
+  }
+
+  playInterval(baseFrequencyHz: number, semitoneSteps: number, noteDurationMs = 800, gapMs = 200): number {
+    const ctx = this.ensureContext();
+    const now = ctx.currentTime;
+    const secondFreq = baseFrequencyHz * Math.pow(2, semitoneSteps / 12);
+
+    // First note
+    this.scheduleToneAt(baseFrequencyHz, now, noteDurationMs);
+
+    // Second note after gap
+    const startSecondAt = now + (noteDurationMs + gapMs) / 1000;
+    this.scheduleToneAt(secondFreq, startSecondAt, noteDurationMs);
+
+    return noteDurationMs * 2 + gapMs;
+  }
+
+  private scheduleToneAt(freq: number, startTime: number, durationMs: number): void {
+    const ctx = this.ensureContext();
+    const durationSec = durationMs / 1000;
+    const oscillator = ctx.createOscillator();
+    const amp = ctx.createGain();
+
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(freq, startTime);
+
+    const attack = 0.01;
+    const release = 0.05;
+    const maxGain = 0.9;
+    amp.gain.setValueAtTime(0, startTime);
+    amp.gain.linearRampToValueAtTime(maxGain, startTime + attack);
+    amp.gain.setValueAtTime(maxGain, startTime + durationSec - release);
+    amp.gain.linearRampToValueAtTime(0, startTime + durationSec);
+
+    oscillator.connect(amp);
+    amp.connect(this.masterGain!);
+    oscillator.start(startTime);
+    oscillator.stop(startTime + durationSec);
+  }
+}

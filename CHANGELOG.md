@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.0] - 2024-12-19
+
+### Added
+- Playback mode selector for Interval Visualizer
+  - Three playback modes: Sequential Only, Harmony Only, and Sequential + Harmony
+  - Radio button interface to choose how intervals are played
+  - Sequential Only: Plays the two notes separately (no harmony)
+  - Harmony Only: Plays both notes together simultaneously
+  - Sequential + Harmony: Plays sequential notes first, then harmony (default behavior)
+  - Playback mode selector is disabled while playing to prevent mid-playback changes
+  - Styled to match existing UI design with gradient backgrounds and visual feedback
+
 ## [1.3.0] - 2024-12-19
 
 ### Added

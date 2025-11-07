@@ -45,6 +45,7 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
   readonly showWaveformVisualization = signal(true);
   readonly showPitchVisualization = signal(true);
   readonly showSpectrumVisualization = signal(true);
+  readonly playbackMode = signal<'sequential' | 'harmony' | 'both'>('both');
 
   private readonly baseFrequency = 440; // A4
   private readonly maxSemitones = 12; // Maximum semitones to display (1 octave)
@@ -452,51 +453,91 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
 
     await this.audioService.resume();
 
-    // Visual cue for first note
-    this.activeNote.set(1);
-    this.currentFrequency.set(firstFreq);
     const noteDuration = 800;
     const gap = 200;
+    const mode = this.playbackMode();
 
-    // Play the interval
-    this.audioService.playInterval(
-      this.baseFrequency,
-      interval.semitones,
-      noteDuration,
-      gap
-    );
+    if (mode === 'sequential') {
+      // Play only the two notes separately
+      this.activeNote.set(1);
+      this.currentFrequency.set(firstFreq);
+      
+      this.audioService.playInterval(
+        this.baseFrequency,
+        interval.semitones,
+        noteDuration,
+        gap
+      );
 
-    // Visual cue timing
-    const togetherDuration = 800;
-    
-    // First note
-    setTimeout(() => {
-      this.activeNote.set(null);
-      this.currentFrequency.set(null);
-      // Second note
       setTimeout(() => {
-        this.activeNote.set(2);
-        this.currentFrequency.set(secondFreq);
+        this.activeNote.set(null);
+        this.currentFrequency.set(null);
         setTimeout(() => {
-          this.activeNote.set(null);
-          this.currentFrequency.set(null);
-          // Both notes together
+          this.activeNote.set(2);
+          this.currentFrequency.set(secondFreq);
           setTimeout(() => {
-            this.activeNote.set('both');
-            this.audioService.playIntervalTogether(
-              this.baseFrequency,
-              interval.semitones,
-              togetherDuration
-            );
+            this.activeNote.set(null);
+            this.currentFrequency.set(null);
+            this.isPlaying.set(false);
+          }, noteDuration);
+        }, gap);
+      }, noteDuration);
+    } else if (mode === 'harmony') {
+      // Play only the harmony
+      this.activeNote.set('both');
+      this.audioService.playIntervalTogether(
+        this.baseFrequency,
+        interval.semitones,
+        noteDuration
+      );
+      setTimeout(() => {
+        this.activeNote.set(null);
+        this.currentFrequency.set(null);
+        this.isPlaying.set(false);
+      }, noteDuration);
+    } else {
+      // Play both: first sequential, then harmony (current behavior)
+      this.activeNote.set(1);
+      this.currentFrequency.set(firstFreq);
+      
+      this.audioService.playInterval(
+        this.baseFrequency,
+        interval.semitones,
+        noteDuration,
+        gap
+      );
+
+      const togetherDuration = 800;
+      
+      // First note
+      setTimeout(() => {
+        this.activeNote.set(null);
+        this.currentFrequency.set(null);
+        // Second note
+        setTimeout(() => {
+          this.activeNote.set(2);
+          this.currentFrequency.set(secondFreq);
+          setTimeout(() => {
+            this.activeNote.set(null);
+            this.currentFrequency.set(null);
+            // Both notes together
             setTimeout(() => {
-              this.activeNote.set(null);
-              this.currentFrequency.set(null);
-              this.isPlaying.set(false);
-            }, togetherDuration);
-          }, gap);
-        }, noteDuration);
-      }, gap);
-    }, noteDuration);
+              this.activeNote.set('both');
+              this.audioService.playIntervalTogether(
+                this.baseFrequency,
+                interval.semitones,
+                togetherDuration
+              );
+              setTimeout(() => {
+                this.activeNote.set(null);
+                this.currentFrequency.set(null);
+                this.isPlaying.set(false);
+              }, togetherDuration);
+            }, gap);
+          }, noteDuration);
+        }, gap);
+      }, noteDuration);
+    }
   }
 }
 

@@ -129,139 +129,218 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
   }
 
   private startWaveformAnimation(): void {
+    const canvas = this.getWaveformCanvas();
+    if (!canvas) return;
+
+    const analyser = this.initAnalyser();
+    if (!analyser) return;
+
+    const ctx = this.getCanvasContext(canvas);
+    if (!ctx) return;
+
+    const { bufferLength, dataArray } = this.prepareDataArray(analyser);
+    const { displayWidth, displayHeight, dpr } = this.getDisplayDimensions(canvas);
+
+    this.ensureCanvasSize(canvas, ctx, displayWidth, displayHeight, dpr);
+
+    this.animateWaveform(ctx, analyser, dataArray, bufferLength, displayWidth, displayHeight);
+  }
+
+  private animateWaveform(
+    ctx: CanvasRenderingContext2D,
+    analyser: AnalyserNode,
+    dataArray: Uint8Array,
+    bufferLength: number,
+    displayWidth: number,
+    displayHeight: number
+  ): void {
+    const drawFrame = (): void => {
+      if (!this.showWaveformVisualization()) {
+        return; // Stop if visualization is hidden
+      }
+      this.animationFrameId = requestAnimationFrame(drawFrame);
+
+      if (!this.analyser || !ctx) return;
+
+      // Type cast dataArray to suppress strict type mismatch caused by possible TS type
+      analyser.getByteTimeDomainData(dataArray as Uint8Array);
+
+      this.clearCanvas(ctx, displayWidth, displayHeight);
+      this.drawCenterLine(ctx, displayWidth, displayHeight);
+
+      const activeNote = this.activeNote();
+      const isActive = activeNote !== null;
+      this.setWaveformStrokeStyle(ctx, activeNote, isActive);
+
+      this.drawWaveform(ctx, dataArray, bufferLength, displayWidth, displayHeight);
+
+      if (isActive) {
+        this.drawFrequencyText(ctx, activeNote, displayWidth, displayHeight);
+      }
+    };
+    drawFrame();
+  }
+
+  // --- Helper Methods ---
+
+  private getWaveformCanvas(): HTMLCanvasElement | null {
     const canvas = this.canvasRef?.nativeElement;
     if (!canvas) {
       console.warn('Waveform canvas not available');
-      return;
+      return null;
     }
-    
-    // Ensure analyser is available
+    return canvas;
+  }
+
+  private initAnalyser(): AnalyserNode | null {
     if (!this.analyser) {
       this.analyser = this.audioService.getAnalyser();
     }
-    
     if (!this.analyser) {
       console.warn('Analyser not available for waveform');
-      return;
+      return null;
     }
+    return this.analyser;
+  }
 
+  private getCanvasContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       console.warn('Could not get 2d context for waveform');
-      return;
+      return null;
     }
+    return ctx;
+  }
 
-    const bufferLength = this.analyser.frequencyBinCount;
+  private prepareDataArray(analyser: AnalyserNode) {
+    const bufferLength = analyser.frequencyBinCount;
     const dataArray = new Uint8Array(bufferLength);
-    
-    // Get display dimensions (accounting for device pixel ratio)
+    return { bufferLength, dataArray };
+  }
+
+  private getDisplayDimensions(canvas: HTMLCanvasElement) {
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
     const displayWidth = rect.width;
     const displayHeight = rect.height;
-    
-    // Set canvas size if not already set
+    return { displayWidth, displayHeight, dpr };
+  }
+
+  private ensureCanvasSize(
+    canvas: HTMLCanvasElement,
+    ctx: CanvasRenderingContext2D,
+    displayWidth: number,
+    displayHeight: number,
+    dpr: number
+  ): void {
     if (canvas.width !== displayWidth * dpr || canvas.height !== displayHeight * dpr) {
       canvas.width = displayWidth * dpr;
       canvas.height = displayHeight * dpr;
       ctx.scale(dpr, dpr);
     }
+  }
 
-    const draw = () => {
-      if (!this.showWaveformVisualization()) {
-        return; // Stop if visualization is hidden
-      }
-      this.animationFrameId = requestAnimationFrame(draw);
+  private clearCanvas(
+    ctx: CanvasRenderingContext2D,
+    displayWidth: number,
+    displayHeight: number
+  ): void {
+    ctx.fillStyle = '#fafafa';
+    ctx.fillRect(0, 0, displayWidth, displayHeight);
+  }
 
-      if (!this.analyser || !ctx) return;
+  private drawCenterLine(
+    ctx: CanvasRenderingContext2D,
+    displayWidth: number,
+    displayHeight: number
+  ): void {
+    ctx.strokeStyle = '#e0e0e0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, displayHeight / 2);
+    ctx.lineTo(displayWidth, displayHeight / 2);
+    ctx.stroke();
+  }
 
-      this.analyser.getByteTimeDomainData(dataArray);
-
-      // Clear canvas
-      ctx.fillStyle = '#fafafa';
-      ctx.fillRect(0, 0, displayWidth, displayHeight);
-
-      // Draw center line
-      ctx.strokeStyle = '#e0e0e0';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, displayHeight / 2);
-      ctx.lineTo(displayWidth, displayHeight / 2);
-      ctx.stroke();
-
-      // Draw waveform
-      ctx.lineWidth = 3;
-      const activeNote = this.activeNote();
-      const isActive = activeNote !== null;
-      
-      if (isActive) {
-        if (activeNote === 'both') {
-          // Use a gradient or mix color for both notes
-          ctx.strokeStyle = '#9C27B0'; // Purple for harmony
-        } else {
-          ctx.strokeStyle = activeNote === 1 ? '#4CAF50' : '#2196F3';
-        }
+  private setWaveformStrokeStyle(
+    ctx: CanvasRenderingContext2D,
+    activeNote: number | 'both' | null,
+    isActive: boolean
+  ): void {
+    ctx.lineWidth = 3;
+    if (isActive) {
+      if (activeNote === 'both') {
+        ctx.strokeStyle = '#9C27B0';
       } else {
-        ctx.strokeStyle = '#d0d0d0';
+        ctx.strokeStyle = activeNote === 1 ? '#4CAF50' : '#2196F3';
       }
+    } else {
+      ctx.strokeStyle = '#d0d0d0';
+    }
+  }
 
-      ctx.beginPath();
+  private drawWaveform(
+    ctx: CanvasRenderingContext2D,
+    dataArray: Uint8Array,
+    bufferLength: number,
+    displayWidth: number,
+    displayHeight: number
+  ): void {
+    ctx.beginPath();
+    const sliceWidth = displayWidth / bufferLength;
+    let x = 0;
 
-      const sliceWidth = displayWidth / bufferLength;
-      let x = 0;
+    for (let i = 0; i < bufferLength; i++) {
+      const v = dataArray[i] / 128.0;
+      const y = (v * displayHeight) / 2;
 
-      for (let i = 0; i < bufferLength; i++) {
-        const v = dataArray[i] / 128.0;
-        const y = (v * displayHeight) / 2;
-
-        if (i === 0) {
-          ctx.moveTo(x, y);
-        } else {
-          ctx.lineTo(x, y);
-        }
-
-        x += sliceWidth;
+      if (i === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
       }
+      x += sliceWidth;
+    }
+    ctx.lineTo(displayWidth, displayHeight / 2);
+    ctx.stroke();
+  }
 
-      ctx.lineTo(displayWidth, displayHeight / 2);
-      ctx.stroke();
+  private drawFrequencyText(
+    ctx: CanvasRenderingContext2D,
+    activeNote: number | 'both' | null,
+    displayWidth: number,
+    displayHeight: number
+  ): void {
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.font = 'bold 24px sans-serif';
+    ctx.textAlign = 'center';
 
-      // Draw frequency text if active
-      if (isActive) {
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.font = 'bold 24px sans-serif';
-        ctx.textAlign = 'center';
-        
-        if (activeNote === 'both') {
-          ctx.fillText(
-            'Harmony',
-            displayWidth / 2,
-            displayHeight - 30
-          );
-          ctx.font = '14px sans-serif';
-          ctx.fillText(
-            `${this.firstNoteFrequency()?.toFixed(1)} Hz + ${this.secondNoteFrequency()?.toFixed(1)} Hz`,
-            displayWidth / 2,
-            displayHeight - 10
-          );
-        } else if (this.currentFrequency()) {
-          ctx.fillText(
-            `${this.currentFrequency()!.toFixed(1)} Hz`,
-            displayWidth / 2,
-            displayHeight - 30
-          );
-          
-          ctx.font = '14px sans-serif';
-          ctx.fillText(
-            activeNote === 1 ? 'First Note' : 'Second Note',
-            displayWidth / 2,
-            displayHeight - 10
-          );
-        }
-      }
-    };
+    if (activeNote === 'both') {
+      ctx.fillText(
+        'Harmony',
+        displayWidth / 2,
+        displayHeight - 30
+      );
+      ctx.font = '14px sans-serif';
+      ctx.fillText(
+        `${this.firstNoteFrequency()?.toFixed(1)} Hz + ${this.secondNoteFrequency()?.toFixed(1)} Hz`,
+        displayWidth / 2,
+        displayHeight - 10
+      );
+    } else if (this.currentFrequency()) {
+      ctx.fillText(
+        `${this.currentFrequency()!.toFixed(1)} Hz`,
+        displayWidth / 2,
+        displayHeight - 30
+      );
 
-    draw();
+      ctx.font = '14px sans-serif';
+      ctx.fillText(
+        activeNote === 1 ? 'First Note' : 'Second Note',
+        displayWidth / 2,
+        displayHeight - 10
+      );
+    }
   }
 
   private getFrequencyRange(): { min: number; max: number } {

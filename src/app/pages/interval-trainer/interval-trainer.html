@@ -16,7 +16,7 @@
           class="pitch-indicator"
           [class.first-note]="firstNoteSemitones() !== 0"
           [class.second-note]="secondNoteSemitones() !== 0"
-          [class.active]="(activeNote() === 1 && firstNoteSemitones() !== 0) || (activeNote() === 2 && secondNoteSemitones() !== 0)"
+          [class.active]="(activeNote() === 1 && firstNoteSemitones() !== 0) || (activeNote() === 2 && secondNoteSemitones() !== 0) || activeNote() === 'both'"
           [style.bottom.%]="getPitchPosition(firstNoteSemitones() !== 0 ? firstNoteSemitones() : secondNoteSemitones())"
         >
           <div class="pitch-line"></div>
@@ -27,7 +27,7 @@
           class="pitch-indicator"
           [class.first-note]="firstNoteSemitones() === 0"
           [class.second-note]="secondNoteSemitones() === 0"
-          [class.active]="(activeNote() === 1 && firstNoteSemitones() === 0) || (activeNote() === 2 && secondNoteSemitones() === 0)"
+          [class.active]="(activeNote() === 1 && firstNoteSemitones() === 0) || (activeNote() === 2 && secondNoteSemitones() === 0) || activeNote() === 'both'"
           [style.bottom.%]="getPitchPosition(0)"
         >
           <div class="pitch-line"></div>

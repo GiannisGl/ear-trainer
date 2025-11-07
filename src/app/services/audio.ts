@@ -83,6 +83,16 @@ export class Audio {
     return noteDurationMs * 2 + gapMs;
   }
 
+  playIntervalTogether(baseFrequencyHz: number, semitoneSteps: number, durationMs = 800): void {
+    const ctx = this.ensureContext();
+    const now = ctx.currentTime;
+    const secondFreq = baseFrequencyHz * Math.pow(2, semitoneSteps / 12);
+
+    // Play both notes simultaneously
+    this.scheduleToneAt(baseFrequencyHz, now, durationMs);
+    this.scheduleToneAt(secondFreq, now, durationMs);
+  }
+
   private scheduleToneAt(freq: number, startTime: number, durationMs: number): void {
     const ctx = this.ensureContext();
     const durationSec = durationMs / 1000;

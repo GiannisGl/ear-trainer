@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2024-12-19
+
+### Added
+- Simultaneous playback of both notes after sequential playback
+  - After playing the two notes separately, both notes now play together as a harmony
+  - Helps users hear the interval as a chord and better understand the harmonic relationship
+  - Visual indicators highlight both notes during simultaneous playback
+
 ## [1.0.0] - 2024-12-19
 
 ### Added

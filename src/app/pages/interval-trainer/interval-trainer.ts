@@ -27,7 +27,7 @@ export class IntervalTrainer {
   ];
 
   readonly isPlaying = signal(false);
-  readonly activeNote = signal<1 | 2 | null>(null);
+  readonly activeNote = signal<1 | 2 | 'both' | null>(null);
   readonly currentInterval = signal<Interval | null>(null);
   readonly currentBaseFrequency = signal<number | null>(null);
   readonly correctAnswer = signal<Interval | null>(null);
@@ -103,6 +103,7 @@ export class IntervalTrainer {
     this.activeNote.set(1);
     const noteDuration = 800;
     const gap = 200;
+    const togetherDuration = 800;
 
     this.audioService.playInterval(
       baseFreq,
@@ -111,13 +112,27 @@ export class IntervalTrainer {
       gap
     );
 
+    // First note
     setTimeout(() => {
       this.activeNote.set(null);
+      // Second note
       setTimeout(() => {
         this.activeNote.set(2);
         setTimeout(() => {
           this.activeNote.set(null);
-          this.isPlaying.set(false);
+          // Both notes together
+          setTimeout(() => {
+            this.activeNote.set('both');
+            this.audioService.playIntervalTogether(
+              baseFreq,
+              semitones,
+              togetherDuration
+            );
+            setTimeout(() => {
+              this.activeNote.set(null);
+              this.isPlaying.set(false);
+            }, togetherDuration);
+          }, gap);
         }, noteDuration);
       }, gap);
     }, noteDuration);

@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.0] - 2024-12-19
+
+### Added
+- Reset score button for Interval Trainer
+  - Button located next to the score display
+  - Resets both correct and total score counts to zero
+  - Automatically disabled when there's no score to reset (total === 0)
+  - Styled to match existing UI design with hover effects
+  - Provides easy way to start fresh training sessions
+
 ## [1.5.0] - 2024-12-19
 
 ### Added

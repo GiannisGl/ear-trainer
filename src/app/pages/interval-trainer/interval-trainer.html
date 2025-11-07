@@ -3,11 +3,19 @@
     <h1>Interval Trainer</h1>
     
     <div class="score-display">
-    <div class="score-item">
-      <span class="score-label">Score:</span>
-      <span class="score-value">{{ score().correct }} / {{ score().total }}</span>
+      <div class="score-item">
+        <span class="score-label">Score:</span>
+        <span class="score-value">{{ score().correct }} / {{ score().total }}</span>
+      </div>
+      <button
+        class="reset-score-button"
+        (click)="resetScore()"
+        [disabled]="score().total === 0"
+        title="Reset score"
+      >
+        Reset Score
+      </button>
     </div>
-  </div>
 
   <div class="visualization-controls">
     <button

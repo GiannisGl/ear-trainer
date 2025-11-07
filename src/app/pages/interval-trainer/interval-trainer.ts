@@ -457,4 +457,8 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
   isIntervalSelected(intervalName: string): boolean {
     return this.selectedIntervals().has(intervalName);
   }
+
+  resetScore(): void {
+    this.score.set({ correct: 0, total: 0 });
+  }
 }

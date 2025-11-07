@@ -10,45 +10,37 @@
 
   <div class="visual-cue-container">
     <div class="pitch-visualization" *ngIf="currentInterval()">
-      <div class="pitch-scale">
-        <div class="pitch-line" *ngFor="let line of pitchScaleLines"></div>
-      </div>
       <div class="pitch-indicators">
-        <!-- First Note -->
+        <!-- Higher Note (always at top, semitone position = interval.semitones) -->
         <div 
-          class="pitch-indicator first-note"
-          [class.active]="activeNote() === 1"
-          [style.bottom.%]="getPitchPosition(firstNoteFrequency())"
+          class="pitch-indicator"
+          [class.first-note]="firstNoteSemitones() !== 0"
+          [class.second-note]="secondNoteSemitones() !== 0"
+          [class.active]="(activeNote() === 1 && firstNoteSemitones() !== 0) || (activeNote() === 2 && secondNoteSemitones() !== 0)"
+          [style.bottom.%]="getPitchPosition(firstNoteSemitones() !== 0 ? firstNoteSemitones() : secondNoteSemitones())"
         >
           <div class="pitch-line"></div>
-          <div class="pitch-label" *ngIf="firstNoteFrequency()">
-            {{ firstNoteFrequency()!.toFixed(0) }} Hz
-          </div>
         </div>
         
-        <!-- Second Note -->
+        <!-- Lower Note (always at bottom, semitone position = 0) -->
         <div 
-          class="pitch-indicator second-note"
-          [class.active]="activeNote() === 2"
-          [style.bottom.%]="getPitchPosition(secondNoteFrequency())"
+          class="pitch-indicator"
+          [class.first-note]="firstNoteSemitones() === 0"
+          [class.second-note]="secondNoteSemitones() === 0"
+          [class.active]="(activeNote() === 1 && firstNoteSemitones() === 0) || (activeNote() === 2 && secondNoteSemitones() === 0)"
+          [style.bottom.%]="getPitchPosition(0)"
         >
           <div class="pitch-line"></div>
-          <div class="pitch-label" *ngIf="secondNoteFrequency()">
-            {{ secondNoteFrequency()!.toFixed(0) }} Hz
-          </div>
         </div>
         
         <!-- Connection Line -->
         <div 
           class="interval-line"
-          *ngIf="firstNoteFrequency() && secondNoteFrequency()"
+          *ngIf="firstNoteSemitones() !== null && secondNoteSemitones() !== null"
           [style.height.%]="getIntervalLineHeight()"
           [style.bottom.%]="getIntervalLineBottom()"
         ></div>
       </div>
-    </div>
-    <div class="waveform-wrapper" *ngIf="false">
-      <canvas #waveformCanvas class="waveform-canvas"></canvas>
     </div>
   </div>
 

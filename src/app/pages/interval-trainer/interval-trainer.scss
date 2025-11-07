@@ -55,25 +55,6 @@ h1 {
   overflow: hidden;
 }
 
-.pitch-scale {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 1rem 0;
-  pointer-events: none;
-}
-
-.pitch-line {
-  width: 100%;
-  height: 1px;
-  background: rgba(0, 0, 0, 0.1);
-}
-
 .pitch-indicators {
   position: relative;
   width: 100%;
@@ -120,17 +101,6 @@ h1 {
   box-shadow: 0 0 15px rgba(33, 150, 243, 0.6);
 }
 
-.pitch-label {
-  margin-top: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #333;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  white-space: nowrap;
-}
-
 .interval-line {
   position: absolute;
   left: 0;
@@ -141,23 +111,6 @@ h1 {
   z-index: 1;
   transition: all 0.3s ease;
   border-radius: 2px;
-}
-
-.waveform-wrapper {
-  width: 100%;
-  max-width: 800px;
-  padding: 1rem;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  display: none;
-}
-
-.waveform-canvas {
-  width: 100%;
-  height: 200px;
-  display: block;
-  border-radius: 8px;
 }
 
 .play-button-container {

@@ -1,4 +1,4 @@
-import { Component, signal, inject, ViewChild, ElementRef, AfterViewInit, OnDestroy } from '@angular/core';
+import { Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Audio } from '../../services/audio';
 
@@ -13,13 +13,8 @@ interface Interval {
   templateUrl: './interval-trainer.html',
   styleUrl: './interval-trainer.scss',
 })
-export class IntervalTrainer implements AfterViewInit, OnDestroy {
+export class IntervalTrainer {
   private audioService = inject(Audio);
-  @ViewChild('waveformCanvas', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
-  
-  private animationFrameId: number | null = null;
-  private analyser: AnalyserNode | null = null;
-  private resizeHandler?: () => void;
 
   readonly intervals: Interval[] = [
     { name: 'Major 2nd', semitones: 2 },
@@ -41,133 +36,13 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
   readonly score = signal({ correct: 0, total: 0 });
   readonly firstNoteFrequency = signal<number | null>(null);
   readonly secondNoteFrequency = signal<number | null>(null);
-  readonly pitchScaleLines = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  readonly firstNoteSemitones = signal<number | null>(null);
+  readonly secondNoteSemitones = signal<number | null>(null);
+  readonly isDescending = signal(false);
 
-  private readonly baseFrequency = 440; // A4
-  private readonly minPitch = 200; // Hz - for visualization scaling
-  private readonly maxPitch = 880; // Hz - for visualization scaling
-
-  ngAfterViewInit(): void {
-    setTimeout(() => {
-      this.setupCanvas();
-      // Ensure audio context is created
-      this.audioService.resume().then(() => {
-        this.analyser = this.audioService.getAnalyser();
-        this.startWaveformAnimation();
-      });
-    }, 0);
-  }
-
-  private setupCanvas(): void {
-    const canvas = this.canvasRef?.nativeElement;
-    if (!canvas) return;
-    
-    const updateCanvasSize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = 200 * dpr;
-      
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.scale(dpr, dpr);
-      }
-    };
-    
-    updateCanvasSize();
-    
-    this.resizeHandler = updateCanvasSize;
-    window.addEventListener('resize', this.resizeHandler);
-  }
-
-  ngOnDestroy(): void {
-    if (this.animationFrameId !== null) {
-      cancelAnimationFrame(this.animationFrameId);
-    }
-    if (this.resizeHandler) {
-      window.removeEventListener('resize', this.resizeHandler);
-    }
-  }
-
-  private startWaveformAnimation(): void {
-    const canvas = this.canvasRef?.nativeElement;
-    if (!canvas) {
-      console.warn('Canvas not found');
-      return;
-    }
-
-    // Retry getting analyser if not available
-    if (!this.analyser) {
-      this.analyser = this.audioService.getAnalyser();
-    }
-
-    if (!this.analyser) {
-      console.warn('Analyser not available');
-      return;
-    }
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      console.warn('Canvas context not available');
-      return;
-    }
-
-    const bufferLength = this.analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
-    
-    const displayWidth = canvas.width / (window.devicePixelRatio || 1);
-    const displayHeight = canvas.height / (window.devicePixelRatio || 1);
-
-    const draw = () => {
-      this.animationFrameId = requestAnimationFrame(draw);
-
-      if (!this.analyser || !ctx) return;
-
-      this.analyser.getByteTimeDomainData(dataArray);
-
-      ctx.fillStyle = '#fafafa';
-      ctx.fillRect(0, 0, displayWidth, displayHeight);
-
-      ctx.strokeStyle = '#e0e0e0';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, displayHeight / 2);
-      ctx.lineTo(displayWidth, displayHeight / 2);
-      ctx.stroke();
-
-      ctx.lineWidth = 3;
-      const isActive = this.activeNote() !== null;
-      
-      if (isActive) {
-        ctx.strokeStyle = this.activeNote() === 1 ? '#4CAF50' : '#2196F3';
-      } else {
-        ctx.strokeStyle = '#d0d0d0';
-      }
-
-      ctx.beginPath();
-
-      const sliceWidth = displayWidth / bufferLength;
-      let x = 0;
-
-      for (let i = 0; i < bufferLength; i++) {
-        const v = dataArray[i] / 128.0;
-        const y = (v * displayHeight) / 2;
-
-        if (i === 0) {
-          ctx.moveTo(x, y);
-        } else {
-          ctx.lineTo(x, y);
-        }
-
-        x += sliceWidth;
-      }
-
-      ctx.lineTo(displayWidth, displayHeight / 2);
-      ctx.stroke();
-    };
-
-    draw();
-  }
+  private readonly baseFrequency = 440; // A4 - reference frequency
+  private readonly randomRange = 4; // Semitones to randomize base note (±4 semitones)
+  private readonly maxSemitones = 12; // Maximum semitones to display (1 octave)
 
   async playRandomInterval(): Promise<void> {
     if (this.isPlaying() || (this.correctAnswer() && !this.selectedAnswer())) return;
@@ -181,27 +56,47 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
     const randomInterval = this.intervals[randomIndex];
     this.correctAnswer.set(randomInterval);
     this.currentInterval.set(randomInterval);
-    const randomRange = 2
-    const randomSemitoneDifference = Math.floor(Math.random() * randomRange * 2) - randomRange;
-    this.currentBaseFrequency.set(this.baseFrequency * Math.pow(2, randomSemitoneDifference / 12));
+    
+    // Randomize base frequency (±4 semitones from A4)
+    const randomSemitoneDifference = Math.floor(Math.random() * (this.randomRange * 2 + 1)) - this.randomRange;
+    const randomBaseFreq = this.baseFrequency * Math.pow(2, randomSemitoneDifference / 12);
+    this.currentBaseFrequency.set(randomBaseFreq);
+    
+    // Randomly choose ascending or descending interval
+    const isDescending = Math.random() < 0.5;
+    this.isDescending.set(isDescending);
 
-    await this.playInterval(randomInterval);
+    await this.playInterval(randomInterval, isDescending);
   }
 
   async replayInterval(): Promise<void> {
     if (this.isPlaying() || !this.currentInterval()) return;
     
-    await this.playInterval(this.currentInterval()!);
+    await this.playInterval(this.currentInterval()!, this.isDescending());
   }
 
-  private async playInterval(interval: Interval): Promise<void> {
+  private async playInterval(interval: Interval, descending: boolean): Promise<void> {
     this.isPlaying.set(true);
 
-    // Calculate frequencies
-    const firstFreq = this.currentBaseFrequency()!;
-    const secondFreq = this.baseFrequency * Math.pow(2, interval.semitones / 12);
-    this.firstNoteFrequency.set(firstFreq);
+    // Calculate frequencies using randomized base frequency
+    const baseFreq = this.currentBaseFrequency()!;
+    const semitones = descending ? -interval.semitones : interval.semitones;
+    const secondFreq = baseFreq * Math.pow(2, semitones / 12);
+    
+    // Store actual playback frequencies
+    this.firstNoteFrequency.set(baseFreq);
     this.secondNoteFrequency.set(secondFreq);
+    
+    // Store semitone positions for visualization
+    // Lower note always at 0 semitones, higher note at interval.semitones
+    // This ensures visual spacing is proportional to semitone distance
+    if (baseFreq < secondFreq) {
+      this.firstNoteSemitones.set(0);
+      this.secondNoteSemitones.set(interval.semitones);
+    } else {
+      this.firstNoteSemitones.set(interval.semitones);
+      this.secondNoteSemitones.set(0);
+    }
 
     await this.audioService.resume();
 
@@ -210,8 +105,8 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
     const gap = 200;
 
     this.audioService.playInterval(
-      firstFreq,
-      interval.semitones,
+      baseFreq,
+      semitones,
       noteDuration,
       gap
     );
@@ -228,24 +123,26 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
     }, noteDuration);
   }
 
-  getPitchPosition(frequency: number | null): number {
-    if (!frequency) return 50; // Default to middle
-    // Map frequency to percentage (inverted: higher frequency = higher position)
-    const normalized = (frequency - this.minPitch) / (this.maxPitch - this.minPitch);
-    return Math.max(5, Math.min(95, 100 - (normalized * 90))); // 5% to 95% range
+  getPitchPosition(semitones: number | null): number {
+    if (semitones === null) return 50; // Default to middle
+    // Map semitones to percentage: higher semitones = higher bottom % = higher on screen
+    // CSS bottom: higher % = higher position on screen
+    // Normalize to 0-12 semitone range, map to 5-95% range
+    const normalized = semitones / this.maxSemitones;
+    return Math.max(5, Math.min(95, 5 + (normalized * 90))); // Higher semitones = higher bottom % = higher position
   }
 
   getIntervalLineHeight(): number {
-    const first = this.firstNoteFrequency();
-    const second = this.secondNoteFrequency();
-    if (!first || !second) return 0;
+    const first = this.firstNoteSemitones();
+    const second = this.secondNoteSemitones();
+    if (first === null || second === null) return 0;
     return Math.abs(this.getPitchPosition(second) - this.getPitchPosition(first));
   }
 
   getIntervalLineBottom(): number {
-    const first = this.firstNoteFrequency();
-    const second = this.secondNoteFrequency();
-    if (!first || !second) return 0;
+    const first = this.firstNoteSemitones();
+    const second = this.secondNoteSemitones();
+    if (first === null || second === null) return 0;
     return Math.min(this.getPitchPosition(first), this.getPitchPosition(second));
   }
 

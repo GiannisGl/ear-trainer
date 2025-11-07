@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.0] - 2024-12-19
+
+### Improved
+- Pure fundamental tone generation across all pages
+  - Added low-pass filter to all tone generation methods
+  - Filter cutoff set to 1.1x fundamental frequency to remove harmonics
+  - Butterworth filter response (Q = 0.707) for smooth rolloff
+  - Reduced gain to 0.8 to prevent clipping artifacts
+  - Applies to Pitch Matcher, Interval Trainer, and Interval Visualizer
+  - Spectrum visualizer now shows primarily the fundamental frequency with minimal harmonics
+  - Cleaner, purer sine wave tones for better pitch training
+
 ## [1.7.0] - 2024-12-19
 
 ### Added

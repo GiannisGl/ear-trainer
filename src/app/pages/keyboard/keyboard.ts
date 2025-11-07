@@ -1,0 +1,223 @@
+import { Component, signal, inject, HostListener, OnDestroy, AfterViewInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Audio } from '../../services/audio';
+
+interface Key {
+  note: string;
+  frequency: number;
+  semitones: number;
+  keyCode: string;
+  isBlack: boolean;
+}
+
+@Component({
+  selector: 'app-keyboard',
+  imports: [CommonModule],
+  templateUrl: './keyboard.html',
+  styleUrl: './keyboard.scss',
+})
+export class Keyboard implements AfterViewInit, OnDestroy {
+  private audioService = inject(Audio);
+  private audioContext: AudioContext | null = null;
+  
+  private activeOscillators: Map<string, OscillatorNode> = new Map();
+  private activeGains: Map<string, GainNode> = new Map();
+  private activeFilters: Map<string, BiquadFilterNode> = new Map();
+
+  readonly activeNote = signal<string | null>(null);
+  readonly activeSemitones = signal<number | null>(null);
+  readonly baseFrequency = 440; // A4
+  readonly baseSemitones = 9; // A4 is 9 semitones above C4
+
+  // Keyboard mapping: G, G#, A, A#, B, C, C#, D, D#, E, F, F#, G, G#, A, A#
+  // to keys: ` a z s x c f v g b h n m k , l .
+  // Starting from G (7 semitones above C, so -2 from A4 base)
+  readonly keys: Key[] = [
+    { note: 'G', frequency: this.baseFrequency * Math.pow(2, -2 / 12), semitones: -2, keyCode: '`', isBlack: false },
+    { note: 'G#', frequency: this.baseFrequency * Math.pow(2, -1 / 12), semitones: -1, keyCode: 'a', isBlack: true },
+    { note: 'A', frequency: this.baseFrequency, semitones: 0, keyCode: 'z', isBlack: false },
+    { note: 'A#', frequency: this.baseFrequency * Math.pow(2, 1 / 12), semitones: 1, keyCode: 's', isBlack: true },
+    { note: 'B', frequency: this.baseFrequency * Math.pow(2, 2 / 12), semitones: 2, keyCode: 'x', isBlack: false },
+    { note: 'C', frequency: this.baseFrequency * Math.pow(2, 3 / 12), semitones: 3, keyCode: 'c', isBlack: false },
+    { note: 'C#', frequency: this.baseFrequency * Math.pow(2, 4 / 12), semitones: 4, keyCode: 'f', isBlack: true },
+    { note: 'D', frequency: this.baseFrequency * Math.pow(2, 5 / 12), semitones: 5, keyCode: 'v', isBlack: false },
+    { note: 'D#', frequency: this.baseFrequency * Math.pow(2, 6 / 12), semitones: 6, keyCode: 'g', isBlack: true },
+    { note: 'E', frequency: this.baseFrequency * Math.pow(2, 7 / 12), semitones: 7, keyCode: 'b', isBlack: false },
+    { note: 'F', frequency: this.baseFrequency * Math.pow(2, 8 / 12), semitones: 8, keyCode: 'n', isBlack: false },
+    { note: 'F#', frequency: this.baseFrequency * Math.pow(2, 9 / 12), semitones: 9, keyCode: 'j', isBlack: true },
+    { note: 'G', frequency: this.baseFrequency * Math.pow(2, 10 / 12), semitones: 10, keyCode: 'm', isBlack: false },
+    { note: 'G#', frequency: this.baseFrequency * Math.pow(2, 11 / 12), semitones: 11, keyCode: 'k', isBlack: true },
+    { note: 'A', frequency: this.baseFrequency * Math.pow(2, 12 / 12), semitones: 12, keyCode: ',', isBlack: false },
+    { note: 'A#', frequency: this.baseFrequency * Math.pow(2, 13 / 12), semitones: 13, keyCode: 'l', isBlack: true },
+    { note: 'B', frequency: this.baseFrequency * Math.pow(2, 14 / 12), semitones: 14, keyCode: '.', isBlack: false },
+  ];
+
+  private readonly minSemitones = -2;
+  private readonly maxSemitones = 14;
+
+  async ngAfterViewInit(): Promise<void> {
+    await this.audioService.resume();
+    // Initialize audio context for keyboard and ensure it's running
+    this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    if (this.audioContext.state !== 'running') {
+      await this.audioContext.resume();
+    }
+    // Pre-warm the audio context to reduce latency
+    const silentOscillator = this.audioContext.createOscillator();
+    const silentGain = this.audioContext.createGain();
+    silentGain.gain.value = 0;
+    silentOscillator.connect(silentGain);
+    silentGain.connect(this.audioContext.destination);
+    silentOscillator.start();
+    silentOscillator.stop(this.audioContext.currentTime + 0.001);
+  }
+
+  ngOnDestroy(): void {
+    // Stop all active notes
+    this.stopAllNotes();
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  handleKeyDown(event: KeyboardEvent): void {
+    const pressedKey = event.key.toLowerCase();
+    // Prevent default to avoid browser shortcuts for all keyboard keys
+    const keyboardKeys = ['`', 'a', 'z', 's', 'x', 'c', 'f', 'v', 'g', 'b', 'n', 'j', 'm', 'k', ',', 'l', '.'];
+    if (keyboardKeys.includes(pressedKey)) {
+      event.preventDefault();
+    }
+
+    const key = this.keys.find(k => k.keyCode === pressedKey);
+    if (key && !this.activeOscillators.has(key.note)) {
+      this.playNote(key);
+    }
+  }
+
+  @HostListener('window:keyup', ['$event'])
+  handleKeyUp(event: KeyboardEvent): void {
+    const pressedKey = event.key.toLowerCase();
+    const key = this.keys.find(k => k.keyCode === pressedKey);
+    if (key) {
+      this.stopNote(key.note);
+    }
+  }
+
+  playNote(key: Key): void {
+    if (this.activeOscillators.has(key.note)) {
+      return; // Already playing
+    }
+
+    if (!this.audioContext) {
+      this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    }
+    
+    const ctx = this.audioContext;
+    
+    // Ensure context is running (non-blocking for responsiveness)
+    if (ctx.state !== 'running') {
+      ctx.resume().catch(() => {
+        // Ignore errors, will retry on next key press
+      });
+    }
+
+    const oscillator = ctx.createOscillator();
+    const amp = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+
+    // Use sine wave for pure fundamental tone
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(key.frequency, ctx.currentTime);
+
+    // Add low-pass filter
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(key.frequency * 1.1, ctx.currentTime);
+    filter.Q.setValueAtTime(0.707, ctx.currentTime);
+
+    // Instant envelope for immediate response
+    const maxGain = 0.8;
+    // Use setValueAtTime for instant response instead of ramp
+    amp.gain.setValueAtTime(maxGain, ctx.currentTime);
+
+    // Connect: oscillator -> filter -> amp -> destination
+    oscillator.connect(filter);
+    filter.connect(amp);
+    amp.connect(ctx.destination);
+
+    oscillator.start(ctx.currentTime);
+
+    this.activeOscillators.set(key.note, oscillator);
+    this.activeGains.set(key.note, amp);
+    this.activeFilters.set(key.note, filter);
+
+    this.activeNote.set(key.note);
+    this.activeSemitones.set(key.semitones);
+  }
+
+  stopNote(note: string): void {
+    const oscillator = this.activeOscillators.get(note);
+    const gain = this.activeGains.get(note);
+
+    if (oscillator && gain && this.audioContext) {
+      const ctx = this.audioContext;
+      const release = 0.05;
+      
+      // Release envelope
+      gain.gain.cancelScheduledValues(ctx.currentTime);
+      gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0, ctx.currentTime + release);
+
+      // Stop oscillator after release
+      setTimeout(() => {
+        try {
+          oscillator.stop();
+        } catch (e) {
+          // Oscillator might already be stopped
+        }
+      }, release * 1000);
+
+      this.activeOscillators.delete(note);
+      this.activeGains.delete(note);
+      this.activeFilters.delete(note);
+
+      // Update active note display - show the most recently played note that's still active
+      if (this.activeNote() === note) {
+        // Find the most recently active note
+        const activeNotes = Array.from(this.activeOscillators.keys());
+        if (activeNotes.length > 0) {
+          // Show the last note in the map (most recently added)
+          const lastNote = activeNotes[activeNotes.length - 1];
+          const lastKey = this.keys.find(k => k.note === lastNote);
+          if (lastKey) {
+            this.activeNote.set(lastKey.note);
+            this.activeSemitones.set(lastKey.semitones);
+          }
+        } else {
+          this.activeNote.set(null);
+          this.activeSemitones.set(null);
+        }
+      }
+    }
+  }
+
+  stopAllNotes(): void {
+    this.keys.forEach(key => this.stopNote(key.note));
+  }
+
+  getPitchPosition(semitones: number | null): number {
+    if (semitones === null) return 50;
+    // Map semitones to percentage: higher semitones = higher bottom % = higher on screen
+    const normalized = (semitones - this.minSemitones) / (this.maxSemitones - this.minSemitones);
+    return Math.max(5, Math.min(95, 5 + (normalized * 90)));
+  }
+
+  isKeyActive(key: Key): boolean {
+    return this.activeSemitones() === key.semitones;
+  }
+
+  getActiveFrequency(): string {
+    const note = this.activeNote();
+    if (!note) return '0.0';
+    const key = this.keys.find(k => k.note === note);
+    return key ? key.frequency.toFixed(1) : '0.0';
+  }
+}
+

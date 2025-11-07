@@ -31,7 +31,8 @@ h1 {
 
 .primary-button,
 .secondary-button,
-.tertiary-button {
+.tertiary-button,
+.quaternary-button {
   display: inline-block;
   padding: 1rem 2.5rem;
   font-size: 1.1rem;
@@ -57,16 +58,22 @@ h1 {
   background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
 }
 
+.quaternary-button {
+  background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+}
+
 .primary-button:hover,
 .secondary-button:hover,
-.tertiary-button:hover {
+.tertiary-button:hover,
+.quaternary-button:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
 }
 
 .primary-button:active,
 .secondary-button:active,
-.tertiary-button:active {
+.tertiary-button:active,
+.quaternary-button:active {
   transform: translateY(0);
 }
 

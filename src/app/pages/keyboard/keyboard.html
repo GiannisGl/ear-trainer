@@ -1,0 +1,65 @@
+<div class="keyboard-container">
+  <h1>Keyboard</h1>
+  <p class="subtitle">Play notes using your keyboard: ` a z s x c f v g b n j m k , l .</p>
+  
+  <div class="pitch-visualization-container">
+    <div class="pitch-visualization" *ngIf="activeSemitones() !== null">
+      <div class="pitch-indicators">
+        <!-- Active Note -->
+        <div 
+          class="pitch-indicator active-note"
+          [style.bottom.%]="getPitchPosition(activeSemitones())"
+        >
+          <div class="pitch-line"></div>
+          <div class="pitch-label">{{ activeNote() }}</div>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="activeSemitones() === null" class="no-note-message">
+      Press a key to play a note
+    </div>
+  </div>
+
+  <div class="keyboard-wrapper">
+    <div class="keyboard">
+      <div
+        *ngFor="let key of keys"
+        class="key"
+        [class.black-key]="key.isBlack"
+        [class.white-key]="!key.isBlack"
+        [class.active]="isKeyActive(key)"
+        (mousedown)="playNote(key)"
+        (mouseup)="stopNote(key.note)"
+        (mouseleave)="stopNote(key.note)"
+        (touchstart)="playNote(key)"
+        (touchend)="stopNote(key.note)"
+      >
+        <div class="key-label">{{ key.note }}</div>
+        <div class="key-code">{{ key.keyCode }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-panel">
+    <div *ngIf="activeNote()" class="info-item">
+      <span class="info-label">Playing:</span>
+      <span class="info-value">{{ activeNote() }}</span>
+    </div>
+    <div *ngIf="activeNote()" class="info-item">
+      <span class="info-label">Frequency:</span>
+      <span class="info-value">{{ getActiveFrequency() }} Hz</span>
+    </div>
+  </div>
+
+  <div class="instructions">
+    <h3>How to use:</h3>
+    <ol>
+      <li>Click on the keys or use your keyboard: ` a z s x c f v g b n j m k , l .</li>
+      <li>Notes mapped: G, G#, A, A#, B, C, C#, D, D#, E, F, F#, G, G#, A, A#, B</li>
+      <li>Hold the key to sustain the note</li>
+      <li>The pitch visualization shows the current note</li>
+      <li>White keys are natural notes, black keys are sharps</li>
+    </ol>
+  </div>
+</div>
+

@@ -2,6 +2,44 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2025-11-07
+
+### Added
+- Keyboard page (`/keyboard`) for interactive piano-like keyboard
+  - Visual piano keyboard with white and black keys matching standard piano layout
+  - Extended range covering 1.33 octaves (16 semitones) from G to B
+  - Custom key mapping using two lowest rows of QWERTY keyboard
+  - Keys mapped: ` a z s x c f v g b n j m k , l . (backtick, a-z, comma, period)
+  - Notes mapped: G, G#, A, A#, B, C, C#, D, D#, E, F, F#, G, G#, A, A#, B
+  - Real-time pitch visualization showing active note position
+  - Polyphonic support - can play multiple notes simultaneously
+  - Visual feedback with active key highlighting
+  - Frequency display for currently playing note
+  - Click or keyboard input to play notes
+  - Hold keys to sustain notes with release envelope
+
+### Improved
+- Audio responsiveness
+  - Instant audio response with zero attack time for immediate feedback
+  - Pre-warmed audio context to reduce first-key latency
+  - Non-blocking audio context resume for better responsiveness
+  - Removed attack envelope delays for snappy keyboard response
+- UI stability
+  - Fixed layout shifts by removing transform animations
+  - Optimized CSS transitions to prevent visual jumps
+  - Fixed heights for consistent layout
+  - Added `will-change` hints for better animation performance
+- Keyboard page layout
+  - Reduced padding and margins throughout for better screen fit
+  - Compact design that fits on screen without scrolling
+  - Reduced pitch visualization height for space efficiency
+  - Optimized spacing between elements
+
+### Fixed
+- Keyboard highlighting now correctly identifies unique keys by semitones instead of note names
+  - Prevents duplicate note names (e.g., B in different octaves) from all highlighting
+  - Only the specific key being played is highlighted
+
 ## [1.8.0] - 2024-12-19
 
 ### Improved

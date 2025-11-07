@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.2.0] - 2025-11-07
+
+### Refactored
+- Split `playIntervalWithMode` into three specialized methods
+  - Extracted `playIntervalSequential()` for sequential playback
+  - Extracted `playIntervalHarmony()` for harmony playback
+  - Extracted `playIntervalBoth()` for sequential + harmony playback
+  - Kept `playIntervalWithMode()` as dispatcher for backward compatibility
+  - Improves code organization and maintainability
+- Improved code clarity in interval visualizer
+  - Renamed `draw` function to `drawFrame` for clearer intent
+  - Better reflects the animation loop pattern
+
 ## [2.1.1] - 2025-11-07
 
 ### Refactored

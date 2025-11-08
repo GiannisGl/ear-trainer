@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.2.1] - 2025-11-08
+
+### Fixed
+- TypeScript compiler error in interval visualizer
+  - Fixed type assertion for `getByteTimeDomainData` method
+  - Changed from generic `Uint8Array` to `Uint8Array<ArrayBuffer>`
+  - Updated dataArray creation to explicitly use ArrayBuffer
+  - Uses analyser parameter directly for better type safety
+
 ## [2.2.0] - 2025-11-07
 
 ### Refactored

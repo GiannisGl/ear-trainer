@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.1] - 2025-11-08
+
+### Added
+- Base frequency selector dropdown in interval visualizer
+  - Dropdown to select base frequency from C3 to C5 (25 notes)
+  - Each option displays note name and frequency (e.g., "A4 (440.0 Hz)")
+  - Dropdown is disabled while playing to prevent mid-playback changes
+  - Selected frequency is used for all interval calculations and visualizations
+  - Spectrum visualization range adapts to selected base frequency
+  - Styled to match existing design system
+
 ## [2.3.0] - 2025-11-08
 
 ### UI Revamp

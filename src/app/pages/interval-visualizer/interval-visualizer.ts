@@ -37,9 +37,55 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
   readonly showPitchVisualization = signal(true);
   readonly showSpectrumVisualization = signal(true);
   readonly playbackMode = signal<'sequential' | 'harmony' | 'both'>('both');
+  readonly selectedBaseFrequency = signal<number>(440); // A4 as default
 
-  private readonly baseFrequency = 440; // A4
   private readonly maxSemitones = 12; // Maximum semitones to display (1 octave)
+
+  // Notes from C3 to C5 (25 notes total)
+  readonly availableNotes: Array<{ name: string; frequency: number; semitonesFromA4: number }> = (() => {
+    const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const notes: Array<{ name: string; frequency: number; semitonesFromA4: number }> = [];
+    const a4Frequency = 440; // A4 reference
+    
+    // C4 is 9 semitones below A4
+    // C3 is 21 semitones below A4 (one octave below C4)
+    // C5 is 3 semitones above A4 (one octave above C4)
+    
+    // Generate notes from C3 to C5
+    for (let octave = 3; octave <= 5; octave++) {
+      for (let noteIndex = 0; noteIndex < 12; noteIndex++) {
+        const noteName = noteNames[noteIndex];
+        let semitonesFromA4: number;
+        
+        if (octave === 3) {
+          // C3 to B3: -21 to -10 semitones from A4
+          semitonesFromA4 = -21 + noteIndex;
+        } else if (octave === 4) {
+          // C4 to B4: -9 to +2 semitones from A4
+          semitonesFromA4 = -9 + noteIndex;
+        } else {
+          // C5: +3 semitones from A4
+          if (noteIndex === 0) {
+            notes.push({
+              name: `${noteName}5`,
+              frequency: calculateFrequency(a4Frequency, 3),
+              semitonesFromA4: 3
+            });
+            break; // Only add C5, then stop
+          }
+          continue; // Skip other notes in octave 5
+        }
+        
+        notes.push({
+          name: `${noteName}${octave}`,
+          frequency: calculateFrequency(a4Frequency, semitonesFromA4),
+          semitonesFromA4
+        });
+      }
+    }
+    
+    return notes;
+  })();
 
   ngAfterViewInit(): void {
     // Initialize audio context first
@@ -343,9 +389,10 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
   }
 
   private getFrequencyRange(): { min: number; max: number } {
-    // For visualizer, use a fixed range based on A4 ± 12 semitones
-    const minFreq = calculateFrequency(this.baseFrequency, -12);
-    const maxFreq = calculateFrequency(this.baseFrequency, 12);
+    // For visualizer, use a fixed range based on selected base frequency ± 12 semitones
+    const baseFreq = this.selectedBaseFrequency();
+    const minFreq = calculateFrequency(baseFreq, -12);
+    const maxFreq = calculateFrequency(baseFreq, 12);
     return { min: minFreq, max: maxFreq };
   }
 
@@ -400,8 +447,9 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
     this.currentInterval.set(interval);
 
     // Calculate frequencies
-    const firstFreq = this.baseFrequency;
-    const secondFreq = calculateFrequency(this.baseFrequency, interval.semitones);
+    const baseFreq = this.selectedBaseFrequency();
+    const firstFreq = baseFreq;
+    const secondFreq = calculateFrequency(baseFreq, interval.semitones);
     
     this.firstNoteFrequency.set(firstFreq);
     this.secondNoteFrequency.set(secondFreq);
@@ -412,7 +460,7 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
     this.secondNoteSemitones.set(interval.semitones);
 
     await this.audioService.playIntervalWithMode(
-      this.baseFrequency,
+      this.selectedBaseFrequency(),
       interval.semitones,
       this.playbackMode(),
       {

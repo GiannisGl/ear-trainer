@@ -135,5 +135,19 @@
   <div *ngIf="currentInterval()" class="current-interval">
     Playing: {{ currentInterval()?.name }}
   </div>
+
+  <div class="base-frequency-selector">
+    <label class="base-frequency-label">Base Frequency:</label>
+    <select
+      class="base-frequency-dropdown"
+      [value]="selectedBaseFrequency()"
+      (change)="selectedBaseFrequency.set(+$any($event.target).value)"
+      [disabled]="isPlaying()"
+    >
+      <option *ngFor="let note of availableNotes" [value]="note.frequency">
+        {{ note.name }} ({{ note.frequency.toFixed(1) }} Hz)
+      </option>
+    </select>
+  </div>
 </div>
 

@@ -160,10 +160,9 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
       }
       this.animationFrameId = requestAnimationFrame(drawFrame);
 
-      if (!this.analyser || !ctx) return;
+      if (!analyser || !ctx) return;
 
-      // Type cast dataArray to suppress strict type mismatch caused by possible TS type
-      analyser.getByteTimeDomainData(dataArray as Uint8Array);
+      analyser.getByteTimeDomainData(dataArray as Uint8Array<ArrayBuffer>);
 
       this.clearCanvas(ctx, displayWidth, displayHeight);
       this.drawCenterLine(ctx, displayWidth, displayHeight);
@@ -214,7 +213,7 @@ export class IntervalVisualizer implements AfterViewInit, OnDestroy {
 
   private prepareDataArray(analyser: AnalyserNode) {
     const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
+    const dataArray = new Uint8Array(new ArrayBuffer(bufferLength));
     return { bufferLength, dataArray };
   }
 

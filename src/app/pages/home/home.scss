@@ -7,18 +7,21 @@
 
 h1 {
   font-size: 3rem;
-  color: #333;
+  color: var(--color-text-primary);
   margin-bottom: 1rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--color-primary-gradient-start) 0%, var(--color-primary-gradient-end) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .subtitle {
   font-size: 1.2rem;
-  color: #666;
+  color: var(--color-text-secondary);
   margin-bottom: 3rem;
+  font-weight: 400;
 }
 
 .actions {
@@ -47,19 +50,23 @@ h1 {
 }
 
 .primary-button {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--color-primary-gradient-start) 0%, var(--color-primary-gradient-end) 100%);
+  box-shadow: var(--shadow-md);
 }
 
 .secondary-button {
-  background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);
+  background: linear-gradient(135deg, var(--color-secondary-gradient-start) 0%, var(--color-secondary-gradient-end) 100%);
+  box-shadow: var(--shadow-md);
 }
 
 .tertiary-button {
-  background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+  background: linear-gradient(135deg, var(--color-tertiary-gradient-start) 0%, var(--color-tertiary-gradient-end) 100%);
+  box-shadow: var(--shadow-md);
 }
 
 .quaternary-button {
-  background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+  background: linear-gradient(135deg, var(--color-quaternary-gradient-start) 0%, var(--color-quaternary-gradient-end) 100%);
+  box-shadow: var(--shadow-md);
 }
 
 .primary-button:hover,
@@ -67,7 +74,7 @@ h1 {
 .tertiary-button:hover,
 .quaternary-button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-lg);
 }
 
 .primary-button:active,

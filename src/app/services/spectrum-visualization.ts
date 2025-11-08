@@ -97,7 +97,11 @@ export class SpectrumVisualization {
         analyser.getByteFrequencyData(dataArray);
 
         // Clear canvas
-        ctx.fillStyle = '#1a1a1a';
+        // Enhanced dark background with subtle gradient
+        const bgGradient = ctx.createLinearGradient(0, 0, 0, canvasHeight);
+        bgGradient.addColorStop(0, '#1a1a1a');
+        bgGradient.addColorStop(1, '#0f0f0f');
+        ctx.fillStyle = bgGradient;
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
         // Calculate visualization area
@@ -105,7 +109,7 @@ export class SpectrumVisualization {
         const vizTop = (canvasHeight - vizHeight) / 2;
         const vizBottom = vizTop + vizHeight;
 
-        // Draw frequency bars using logarithmic scale
+        // Draw frequency bars using logarithmic scale with enhanced aesthetics
         const barCount = 256;
         const barWidth = canvasWidth / barCount;
         let x = 0;
@@ -121,12 +125,24 @@ export class SpectrumVisualization {
 
           if (barHeight > 1) {
             const barTop = vizBottom - barHeight;
+            // Enhanced gradient with multiple color stops for better visual appeal
             const gradient = ctx.createLinearGradient(0, barTop, 0, vizBottom);
-            gradient.addColorStop(0, '#667eea');
-            gradient.addColorStop(1, '#764ba2');
+            gradient.addColorStop(0, '#5B6BC6'); // Primary color - lighter
+            gradient.addColorStop(0.5, '#6B4C93'); // Primary gradient end
+            gradient.addColorStop(1, '#4A5BB5'); // Slightly darker for depth
 
             ctx.fillStyle = gradient;
-            ctx.fillRect(x, barTop, barWidth - 1, barHeight);
+            // Add rounded corners effect by drawing with slight padding
+            const roundedBarWidth = Math.max(1, barWidth - 1);
+            ctx.fillRect(x + 0.5, barTop, roundedBarWidth, barHeight);
+            
+            // Add subtle glow effect for active bars
+            if (barHeight > vizHeight * 0.3) {
+              ctx.shadowBlur = 8;
+              ctx.shadowColor = 'rgba(91, 107, 198, 0.6)';
+              ctx.fillRect(x + 0.5, barTop, roundedBarWidth, barHeight);
+              ctx.shadowBlur = 0;
+            }
           }
 
           x += barWidth;

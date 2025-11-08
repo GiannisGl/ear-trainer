@@ -2,6 +2,39 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.0] - 2025-11-08
+
+### UI Revamp
+- WCAG AA compliant color system
+  - Created comprehensive CSS variable-based color system
+  - All colors meet WCAG AA contrast requirements (4.5:1 for normal text, 3:1 for large text)
+  - Primary: #5B6BC6 to #6B4C93 (purple gradient)
+  - Secondary: #2E7D32 to #1B5E20 (green)
+  - Tertiary: #E65100 to #BF360C (orange)
+  - Quaternary: #1565C0 to #0D47A1 (blue)
+  - Neutral grays with proper contrast ratios
+- Enhanced pitch visualization aesthetics
+  - Improved gradients and shadows
+  - Smoother transitions with cubic-bezier easing
+  - Thicker active lines (7px) with scale transforms
+  - Better glow effects and color contrast
+- Enhanced spectrum visualization aesthetics
+  - Dark gradient background for better depth
+  - Multi-stop gradients for frequency bars
+  - Glow effects for active bars
+  - Rounded bar rendering
+- Updated all components with new color system
+  - Navigation with backdrop blur effect
+  - Buttons with accessible gradients
+  - Cards with consistent borders and shadows
+  - Forms with updated styling
+  - Keyboard with enhanced active states
+- Design system improvements
+  - CSS variables for colors, spacing, shadows, border radius
+  - Consistent spacing scale
+  - Unified shadow system
+  - Standardized border radius values
+
 ## [2.2.1] - 2025-11-08
 
 ### Fixed

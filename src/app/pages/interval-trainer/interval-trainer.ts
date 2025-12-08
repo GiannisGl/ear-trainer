@@ -34,8 +34,8 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
   readonly firstNoteSemitones = signal<number | null>(null);
   readonly secondNoteSemitones = signal<number | null>(null);
   readonly isDescending = signal(false);
-  readonly showPitchVisualization = signal(true);
-  readonly showSpectrumVisualization = signal(true);
+  readonly showPitchVisualization = signal(false);
+  readonly showSpectrumVisualization = signal(false);
   readonly playbackMode = signal<'sequential' | 'harmony' | 'both'>('both');
   
   // Track which intervals are selected for training (default: all selected)

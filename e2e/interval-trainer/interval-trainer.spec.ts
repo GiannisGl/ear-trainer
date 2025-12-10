@@ -54,14 +54,14 @@ test.describe('Interval Trainer - Phase 1: Core Functionality', () => {
       }
     });
 
-    test('should have pitch visualization toggle active by default', async () => {
+    test('should have pitch visualization toggle inactive by default', async () => {
       const classes = await page.pitchVisualizationToggle.getAttribute('class');
-      expect(classes).toContain('active');
+      expect(classes).not.toContain('active');
     });
 
-    test('should have spectrum visualization toggle active by default', async () => {
+    test('should have spectrum visualization toggle inactive by default', async () => {
       const classes = await page.spectrumVisualizationToggle.getAttribute('class');
-      expect(classes).toContain('active');
+      expect(classes).not.toContain('active');
     });
 
     test('should have Sequential + Harmony playback mode selected by default', async () => {

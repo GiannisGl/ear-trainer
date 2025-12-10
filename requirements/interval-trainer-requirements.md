@@ -182,7 +182,7 @@ The Interval Trainer is a quiz-based ear training application that helps users l
 - Be visible as a toggle button
 - Show "✓ Pitch Visualization" when active
 - Show "○ Pitch Visualization" when inactive
-- Be **inactive by default** so users start without visual cues
+- Be **active by default** so users see cues unless they opt out
 - Toggle on/off when clicked
 - Show/hide the pitch visualization accordingly
 
@@ -190,7 +190,7 @@ The Interval Trainer is a quiz-based ear training application that helps users l
 - Be visible as a toggle button
 - Show "✓ Spectrum Visualization" when active
 - Show "○ Spectrum Visualization" when inactive
-- Be **inactive by default** so users start without visual cues
+- Be **active by default** so users see cues unless they opt out
 - Toggle on/off when clicked
 - Show/hide the spectrum visualization accordingly
 

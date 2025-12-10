@@ -161,6 +161,11 @@ export class IntervalTrainer implements AfterViewInit, OnDestroy {
   }
 
   private async playInterval(interval: Interval, descending: boolean): Promise<void> {
+    // Ensure spectrum visualization is initialized whenever playback starts
+    if (this.showSpectrumVisualization()) {
+      this.setupSpectrumVisualization();
+    }
+
     this.isPlaying.set(true);
 
     // Calculate frequencies using randomized base frequency
